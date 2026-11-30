@@ -216,7 +216,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   product={alt as any}
                   recommendationReason={{
                     badge: `Alternative ${alt.brand?.name || "System"}`,
-                    explanation: "Tested equivalent specifications with matching reliability and warranty.",
+                    explanation: "Tested equivalent specifications with matching performance and reliability.",
                   }}
                 />
               ))}
