@@ -229,6 +229,17 @@ export default async function OrderConfirmationPage({ params }: OrderPageProps) 
               </p>
             </div>
           </div>
+
+          {/* Official Support & Payment Assistance Note */}
+          <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500 font-extralight">
+            <span>
+              Order questions or payment verification? Contact our fulfillment desk at{" "}
+              <a href="mailto:support@guaranteedtech.org" className="font-normal text-slate-700 underline hover:text-amber-600">
+                support@guaranteedtech.org
+              </a>
+            </span>
+            <span className="font-mono text-slate-400">Ref: {order.orderNumber}</span>
+          </div>
         </div>
       </div>
     </div>

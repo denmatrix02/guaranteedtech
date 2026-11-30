@@ -81,7 +81,7 @@ export default function ProcurementPage() {
                 Procurement Request Submitted Successfully
               </h2>
               <p className="text-xs font-light text-slate-500 max-w-md mx-auto">
-                Your RFQ Reference Number is <strong className="font-mono text-slate-800">{submittedRfq}</strong>. Our senior hardware operations team in Aba has received your specification and will dispatch a formal proforma invoice to <strong>{email}</strong> shortly.
+                Your RFQ Reference Number is <strong className="font-mono text-slate-800">{submittedRfq}</strong>. Our senior hardware operations team in Aba has received your specification and will dispatch a formal proforma invoice from <strong className="font-mono text-slate-800">support@guaranteedtech.org</strong> to <strong>{email}</strong> shortly.
               </p>
               <div className="pt-4 flex justify-center gap-3">
                 <Link

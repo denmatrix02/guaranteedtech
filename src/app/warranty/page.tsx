@@ -162,6 +162,38 @@ export default async function WarrantyPolicyPage() {
             </div>
           </div>
         </div>
+
+        {/* Warranty Claim Submission Section */}
+        <div className="mt-12 bg-slate-50 rounded-xl border border-slate-200 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="space-y-1.5 text-center md:text-left">
+            <h3 className="text-base font-normal text-slate-800">
+              Need to Lodge a Warranty or Diagnostic Claim?
+            </h3>
+            <p className="text-xs font-extralight text-slate-500 max-w-xl">
+              Our certified hardware engineers in Aba are ready to assist. Send your device serial number, order invoice, and defect description to our official support desk at{" "}
+              <a href="mailto:support@guaranteedtech.org" className="font-normal text-slate-800 underline hover:text-amber-600">
+                support@guaranteedtech.org
+              </a>{" "}
+              or message our WhatsApp desk.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 flex-shrink-0">
+            <a
+              href="mailto:support@guaranteedtech.org?subject=GuaranteedTech Warranty Claim"
+              className="px-5 py-2.5 bg-[#FFB200] hover:bg-[#FFA500] text-slate-950 font-normal text-xs uppercase tracking-wider rounded-full transition-colors shadow-2xs"
+            >
+              Email Warranty Desk
+            </a>
+            <a
+              href="https://wa.me/2348067150130?text=Hello%20GuaranteedTech%2C%20I%20want%20to%20lodge%20a%20warranty%20claim"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-5 py-2.5 bg-white border border-slate-300 hover:border-slate-400 text-slate-700 font-normal text-xs uppercase tracking-wider rounded-full transition-colors"
+            >
+              WhatsApp Support
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   );
