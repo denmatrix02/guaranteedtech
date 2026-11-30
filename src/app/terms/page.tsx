@@ -39,14 +39,21 @@ export default function TermsPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-normal text-slate-800">3. Standard Warranty Terms</h2>
+            <h2 className="text-base font-normal text-slate-800">3. 7-Day Return and Refund Policy</h2>
+            <p>
+              Customers have seven (7) calendar days from delivery to initiate a return, exchange, or refund request under our transparent RMA framework. Defective, transit-damaged, or incorrect items must be reported within 48 hours for immediate zero-cost replacement or full refund. Please review our full <Link href="/returns" className="text-amber-600 hover:underline">Return and Refund Policy</Link> for complete category conditions and RMA procedures.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-base font-normal text-slate-800">4. Standard Warranty Terms</h2>
             <p>
               Hardware sold by GuaranteedTech is protected under our transparent tiered warranty: 3 Months for Refurbished units, 6 Months for Open Box units, and 1-Year Official Brand Warranty for Brand New factory-sealed devices. Please review our full <Link href="/warranty" className="text-amber-600 hover:underline">Warranty Policy</Link> for detailed coverage criteria.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-normal text-slate-800">4. Physical Showrooms &amp; Jurisdiction</h2>
+            <h2 className="text-base font-normal text-slate-800">5. Physical Showrooms &amp; Jurisdiction</h2>
             <p>
               GuaranteedTech operates commercial showrooms in Aba, Abia State, Nigeria at 111/113 Azikiwe Road and No. 2 Asa Road beside Aba Town Hall. All transactions are governed by the laws of the Federal Republic of Nigeria.
             </p>

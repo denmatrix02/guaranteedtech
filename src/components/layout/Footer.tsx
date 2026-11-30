@@ -221,6 +221,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/returns" prefetch={true} className="hover:text-amber-600 transition-colors font-normal text-slate-700">
+                  Return &amp; Refund Policy (7-Day RMA)
+                </Link>
+              </li>
+              <li>
                 <Link href="/warranty" prefetch={true} className="hover:text-blue-600 transition-colors">
                   GTC Warranty (3M Refurbished / 6M Open Box / 1Y Brand New)
                 </Link>
@@ -306,6 +311,10 @@ export function Footer() {
             <span>&bull;</span>
             <Link href="/privacy" className="hover:text-amber-600 transition-colors underline-offset-2 hover:underline">
               Customer Privacy Policy
+            </Link>
+            <span>&bull;</span>
+            <Link href="/returns" className="hover:text-amber-600 transition-colors underline-offset-2 hover:underline">
+              Return &amp; Refund Policy
             </Link>
             <span>&bull;</span>
             <Link href="/warranty" className="hover:text-amber-600 transition-colors underline-offset-2 hover:underline">
