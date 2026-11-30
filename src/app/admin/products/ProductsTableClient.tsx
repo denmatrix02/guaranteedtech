@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useState, useEffect, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -37,6 +37,11 @@ export function ProductsTableClient({
   const [isPending, startTransition] = useTransition();
 
   const [products, setProducts] = useState(initialProducts);
+
+  // Sync state whenever server revalidates or route updates
+  useEffect(() => {
+    setProducts(initialProducts);
+  }, [initialProducts]);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [selectedBrand, setSelectedBrand] = useState("ALL");
@@ -177,7 +182,7 @@ export function ProductsTableClient({
 
       setProducts((prev) => prev.filter((p) => p.id !== id));
       setSelectedIds((prev) => prev.filter((item) => item !== id));
-      showToast("success", `Product deleted successfully.`);
+      showToast("success", data.message || `Product deleted successfully.`);
       startTransition(() => {
         router.refresh();
       });

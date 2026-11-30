@@ -112,6 +112,14 @@ export const OFFICIAL_CATEGORIES: CategoryItem[] = [
     badge: "Retail & Hospitality",
   },
   {
+    name: "LaserJet Toners",
+    slug: "toner",
+    description: "High-yield original and compatible toner cartridges for enterprise HP, Canon, and LaserJet printers.",
+    image: "/images/categories/toner.svg",
+    iconName: "Printer",
+    badge: "High Yield",
+  },
+  {
     name: "Other Accessories",
     slug: "other-accessories",
     description: "Ergonomic mice, mechanical keyboards, multi-port USB-C hubs, power adapters & laptop bags.",
@@ -148,7 +156,16 @@ export const CATEGORY_ALIAS_MAP: Record<string, string> = {
   "printer": "a4-printers",
   "printers-supplies": "a4-printers",
   "printing-supplies": "a4-printers",
-  "inks-toner": "a4-printers",
+  "canon-printer": "a4-printers",
+
+  // Toners & Cartridges
+  "toner": "toner",
+  "toners": "toner",
+  "inks-toner": "toner",
+  "laserjet-toner": "toner",
+  "laserjet-toner-cartridges": "toner",
+  "toner-cartridges": "toner",
+  "ink-cartridges": "toner",
 
   // Receipt Printers
   "receipt-printers": "receipt-printers",
@@ -269,6 +286,10 @@ export const CANONICAL_CATEGORIES: Record<string, { name: string; description: s
   "pos-systems": {
     name: "Point of Sale (POS) Systems & Accessories",
     description: "All-in-one touchscreen POS systems, high-speed 1D/2D barcode scanners, and metal cash drawers.",
+  },
+  "toner": {
+    name: "LaserJet Toner Cartridges",
+    description: "High-yield genuine and certified compatible toner cartridges for HP, Canon, and enterprise printers.",
   },
   "other-accessories": {
     name: "Accessories & Peripherals",
@@ -514,6 +535,23 @@ export function getCategoryFilterConfig(categorySlug?: string | null): CategoryF
           { label: "₦750,000 & Above", min: 750000 },
         ],
         conditions: standardConditions,
+      };
+
+    case "toner":
+      return {
+        brands: [
+          { name: "HP", slug: "hp" },
+          { name: "Canon", slug: "canon" },
+          { name: "AIT", slug: "ait" },
+          { name: "Brother", slug: "brother" },
+        ],
+        budgetRanges: [
+          { label: "Under ₦20,000", max: 20000 },
+          { label: "₦20,000 – ₦50,000", min: 20000, max: 50000 },
+          { label: "₦50,000 – ₦100,000", min: 50000, max: 100000 },
+          { label: "₦100,000 & Above", min: 100000 },
+        ],
+        conditions: brandNewOnly,
       };
 
     case "other-accessories":

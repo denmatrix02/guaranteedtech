@@ -221,10 +221,10 @@ export function PostsManagerClient({
       if (fetchedImg) {
         setImageUrl(fetchedImg);
       }
-      if (fetchedTitle && (!title || title.trim().length === 0 || title.includes("Best Business Laptops"))) {
+      if (fetchedTitle) {
         setTitle(fetchedTitle);
       }
-      if (fetchedSub && (!subtitle || subtitle.trim().length === 0)) {
+      if (fetchedSub) {
         setSubtitle(fetchedSub);
       }
 
@@ -352,14 +352,14 @@ export function PostsManagerClient({
       setTitle("");
       setSubtitle("");
       setTargetUrl("https://www.facebook.com/share/1VKj3gkgd2/?mibextid=wwXIfr");
-      setImageUrl("/images/ui/post_1.jpg");
+      setImageUrl("");
       setBadgeText("LAPTOPS");
       setDisplayOrder(facebookPosts.length + 1);
     } else {
-      setTitle("MacBook Pro M3 Space Black Showroom Unboxing");
-      setSubtitle("Live showroom unboxing and diagnostic test at GuaranteedTech Aba.");
+      setTitle("");
+      setSubtitle("");
       setTargetUrl("https://www.instagram.com/guaranteed_tech/");
-      setImageUrl("/images/ui/insta_1.jpg");
+      setImageUrl("");
       setBadgeText("INSTAGRAM");
       setDisplayOrder(instagramItems.length + 1);
     }

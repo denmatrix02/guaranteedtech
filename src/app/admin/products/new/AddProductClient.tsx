@@ -52,6 +52,17 @@ export function AddProductClient({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
+  const handleAutoGenerateSku = () => {
+    const selectedBrand = brands.find((b) => b.id === brandId);
+    const brandPrefix = (selectedBrand?.slug || "GTC").slice(0, 3).toUpperCase();
+    const cleanModel = (modelNumber || series || name || "PROD")
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .slice(0, 6)
+      .toUpperCase();
+    const rand = Math.floor(100 + Math.random() * 900);
+    setSku(`GT-${brandPrefix}-${cleanModel || "HARD"}-${rand}`);
+  };
+
   const handleUsageToggle = (tag: string) => {
     if (intendedUsage.includes(tag)) {
       setIntendedUsage(intendedUsage.filter((t) => t !== tag));
@@ -129,14 +140,23 @@ export function AddProductClient({
         </div>
 
         <div>
-          <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500 mb-1.5">
-            SKU Code *
-          </label>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">
+              SKU Code *
+            </label>
+            <button
+              type="button"
+              onClick={handleAutoGenerateSku}
+              className="text-[10px] font-medium text-amber-600 hover:text-amber-700 underline"
+            >
+              Auto-Generate
+            </button>
+          </div>
           <input
             type="text"
             required
             value={sku}
-            onChange={(e) => setSku(e.target.value)}
+            onChange={(e) => setSku(e.target.value.toUpperCase())}
             placeholder="GT-LEN-T14G2-01"
             className="w-full px-3.5 py-2.5 bg-white border border-[#EBEBEB] rounded text-xs text-slate-900 placeholder-slate-400 font-light focus:outline-none focus:border-[#FFB200] transition-colors"
           />

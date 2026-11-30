@@ -34,10 +34,54 @@ export async function POST(request: Request) {
     }
 
     if (action === "delete") {
-      await prisma.product.deleteMany({
-        where: { id: { in: productIds } },
+      // 1. Check which products have associated customer order items (to prevent FK constraint violation)
+      const orderItems = await prisma.orderItem.findMany({
+        where: { productId: { in: productIds } },
+        select: { productId: true },
       });
-      return NextResponse.json({ success: true, message: `Deleted ${productIds.length} products permanently` });
+      const productsWithOrders = Array.from(new Set(orderItems.map((item: { productId: string }) => item.productId)));
+      const productsWithoutOrders = productIds.filter((id: string) => !productsWithOrders.includes(id));
+
+      // 2. Products with existing customer orders must be archived to protect financial order history
+      if (productsWithOrders.length > 0) {
+        await prisma.product.updateMany({
+          where: { id: { in: productsWithOrders } },
+          data: { isArchived: true, isPublished: false },
+        });
+      }
+
+      // 3. Products without any order history can be safely removed with all child relations
+      if (productsWithoutOrders.length > 0) {
+        await prisma.$transaction([
+          prisma.productImage.deleteMany({ where: { productId: { in: productsWithoutOrders } } }),
+          prisma.productSpecification.deleteMany({ where: { productId: { in: productsWithoutOrders } } }),
+          prisma.branchInventory.deleteMany({ where: { productId: { in: productsWithoutOrders } } }),
+          prisma.productVariant.deleteMany({ where: { productId: { in: productsWithoutOrders } } }),
+          prisma.review.deleteMany({ where: { productId: { in: productsWithoutOrders } } }),
+          prisma.wishlistItem.deleteMany({ where: { productId: { in: productsWithoutOrders } } }),
+          prisma.relatedProduct.deleteMany({
+            where: {
+              OR: [
+                { productId: { in: productsWithoutOrders } },
+                { relatedProductId: { in: productsWithoutOrders } },
+              ],
+            },
+          }),
+          prisma.productEnquiry.deleteMany({ where: { productId: { in: productsWithoutOrders } } }),
+          prisma.product.deleteMany({ where: { id: { in: productsWithoutOrders } } }),
+        ]);
+      }
+
+      let message = "";
+      if (productsWithOrders.length > 0 && productsWithoutOrders.length > 0) {
+        message = `Deleted ${productsWithoutOrders.length} products permanently. ${productsWithOrders.length} product(s) with customer order records were safely archived.`;
+      } else if (productsWithOrders.length > 0) {
+        message = `${productsWithOrders.length} product(s) have customer order records attached. They have been archived and unlisted from the store instead of breaking order history.`;
+      } else {
+        message = `Deleted ${productsWithoutOrders.length} products permanently.`;
+      }
+
+      return NextResponse.json({ success: true, message });
     }
 
     if (action === "setCategory" && payload?.categoryId) {

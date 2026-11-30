@@ -149,8 +149,8 @@ export default function ContactPage() {
                   <Mail className="w-4 h-4 text-[#FFB200] flex-shrink-0 stroke-[1.5]" />
                   <div>
                     <span className="font-normal text-slate-800 block">Email Support:</span>
-                    <a href="mailto:guarateedtech17@gmail.com" className="font-extralight text-slate-500 hover:text-blue-600 transition-colors">
-                      guarateedtech17@gmail.com
+                    <a href="mailto:support@guaranteedtech.org" className="font-extralight text-slate-500 hover:text-blue-600 transition-colors">
+                      support@guaranteedtech.org
                     </a>
                   </div>
                 </div>

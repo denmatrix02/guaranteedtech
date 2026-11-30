@@ -21,9 +21,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "Original product not found" }, { status: 404 });
     }
 
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const newSku = `${source.sku}-COPY-${randomSuffix}`;
-    const newSlug = `${source.slug}-copy-${randomSuffix}`;
+    let randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    let newSku = `${source.sku}-COPY-${randomSuffix}`;
+    while (await prisma.product.findUnique({ where: { sku: newSku } })) {
+      randomSuffix = Math.floor(1000 + Math.random() * 9000);
+      newSku = `${source.sku}-COPY-${randomSuffix}`;
+    }
+
+    let newSlug = `${source.slug}-copy-${randomSuffix}`;
+    while (await prisma.product.findUnique({ where: { slug: newSlug } })) {
+      randomSuffix = Math.floor(1000 + Math.random() * 9000);
+      newSlug = `${source.slug}-copy-${randomSuffix}`;
+    }
     const newName = `${source.name} (Copy)`;
 
     const duplicated = await prisma.product.create({

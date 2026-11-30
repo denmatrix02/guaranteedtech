@@ -127,6 +127,7 @@ export default function AdminLayout({
       title: "Storefront CMS",
       items: [
         { name: "Homepage CMS", href: "/admin/cms", icon: <SlidersHorizontal className="w-4 h-4 stroke-[1.4]" /> },
+        { name: "Homepage Collections", href: "/admin/collections", icon: <Boxes className="w-4 h-4 stroke-[1.4]" /> },
         { name: "Promotions & Offers", href: "/admin/promotions", icon: <Sparkles className="w-4 h-4 stroke-[1.4]" /> },
         { name: "Website Pages", href: "/admin/pages", icon: <FileText className="w-4 h-4 stroke-[1.4]" /> },
         { name: "Navigation Menus", href: "/admin/menus", icon: <Menu className="w-4 h-4 stroke-[1.4]" /> },
@@ -195,7 +196,7 @@ export default function AdminLayout({
               {operator?.name || "Executive Admin"}
             </span>
             <span className="text-[10px] font-extralight text-slate-400 block truncate">
-              {operator?.email || "guarateedtech17@gmail.com"}
+              {operator?.email || "support@guaranteedtech.org"}
             </span>
           </div>
         </div>

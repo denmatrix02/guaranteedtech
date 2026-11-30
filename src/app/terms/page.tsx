@@ -32,9 +32,9 @@ export default function TermsPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-normal text-slate-800">2. Inspection and Payment on Delivery</h2>
+            <h2 className="text-base font-normal text-slate-800">2. Delivery and Payment Terms</h2>
             <p>
-              Under our Payment on Delivery model, customers are entitled to unbox and power on the computer hardware upon receipt to confirm physical integrity and matching specifications before completing payment.
+              For home delivery orders, customers must complete payment before their order is dispatched. Customers selecting pickup at an eligible GIG Logistics Centre can pay upon collecting and inspecting their hardware at the station counter.
             </p>
           </section>
 

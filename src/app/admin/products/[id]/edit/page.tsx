@@ -16,6 +16,8 @@ export default async function EditProductPage({
     prisma.product.findUnique({
       where: { id },
       include: {
+        brand: true,
+        category: true,
         images: { orderBy: { displayOrder: "asc" } },
         specifications: { orderBy: { displayOrder: "asc" } },
         branchStock: true,

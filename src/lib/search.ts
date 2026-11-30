@@ -340,16 +340,27 @@ function generateFallbackMessage(query: string, intent: any, hasAlternatives: bo
  * Filtered products helper for shop catalog browsing
  */
 export async function getFilteredProducts(filters: SearchFilters) {
-  const whereClause: any = { isPublished: true };
+  const whereClause: any = { isPublished: true, isArchived: false };
 
-  if (filters.category) {
+  if (filters.category && filters.category !== "ALL") {
     const canonical = normalizeCategorySlug(filters.category);
+    const categorySlugs = Array.from(new Set([canonical, filters.category].filter(Boolean))) as string[];
+
+    // Special category expansion for known siblings/aliases
+    if (canonical === "a4-printers") {
+      categorySlugs.push("canon-printer", "printers");
+    } else if (canonical === "toner") {
+      categorySlugs.push("inks-toner", "laserjet-toner");
+    } else if (canonical === "desktops") {
+      categorySlugs.push("desktop-computers");
+    } else if (canonical === "ups") {
+      categorySlugs.push("ups-power-solutions");
+    }
+
     whereClause.category = {
       OR: [
-        { slug: canonical },
-        { slug: filters.category },
-        { parent: { slug: canonical } },
-        { parent: { slug: filters.category } },
+        { slug: { in: categorySlugs } },
+        { parent: { slug: { in: categorySlugs } } },
       ],
     };
   }

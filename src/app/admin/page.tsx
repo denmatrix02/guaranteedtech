@@ -123,10 +123,16 @@ export default async function AdminDashboardPage() {
             <Plus className="w-3.5 h-3.5 stroke-[2]" /> Add Product
           </Link>
           <Link
-            href="/admin/categories"
+            href="/admin/inventory"
             className="px-4 py-2 bg-white border border-[#EBEBEB] hover:border-[#FFB200] text-slate-700 hover:text-slate-900 font-light text-xs uppercase tracking-[0.12em] rounded-full flex items-center gap-1.5 transition-colors shadow-xs"
           >
-            <Layers className="w-3.5 h-3.5 text-[#FFB200]" /> Categories
+            <Boxes className="w-3.5 h-3.5 text-[#FFB200]" /> Stock &amp; Inventory
+          </Link>
+          <Link
+            href="/admin/collections"
+            className="px-4 py-2 bg-white border border-[#EBEBEB] hover:border-[#FFB200] text-slate-700 hover:text-slate-900 font-light text-xs uppercase tracking-[0.12em] rounded-full flex items-center gap-1.5 transition-colors shadow-xs"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#FFB200]" /> Collections
           </Link>
           <Link
             href="/admin/promotions"

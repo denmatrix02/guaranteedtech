@@ -102,8 +102,8 @@ export function Footer() {
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-slate-400 flex-shrink-0 stroke-[1.5]" />
-                <a href="mailto:guarateedtech17@gmail.com" className="hover:text-blue-600 font-light">
-                  guarateedtech17@gmail.com
+                <a href="mailto:support@guaranteedtech.org" className="hover:text-blue-600 font-light">
+                  support@guaranteedtech.org
                 </a>
               </div>
             </div>
@@ -204,15 +204,20 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Column 3: Customer Care */}
+          {/* Column 3: Customer Care & Policies */}
           <div className="space-y-3">
             <h4 className="text-xs font-normal uppercase tracking-[0.16em] text-slate-800">
-              Customer Care
+              Customer Care &amp; Policies
             </h4>
             <ul className="space-y-2 text-xs font-light text-slate-600">
               <li>
-                <Link href="/track-order" prefetch={true} className="hover:text-blue-600 transition-colors">
-                  Track GIG Waybill / Order
+                <Link href="/terms" prefetch={true} className="hover:text-amber-600 transition-colors font-normal text-slate-700">
+                  Terms &amp; Conditions (Delivery &amp; Payment)
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" prefetch={true} className="hover:text-amber-600 transition-colors font-normal text-slate-700">
+                  Customer Policy &amp; Privacy Protection
                 </Link>
               </li>
               <li>
@@ -221,23 +226,18 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/contact" prefetch={true} className="hover:text-blue-600 transition-colors">
-                  Nationwide Shipping Rates
+                <Link href="/track-order" prefetch={true} className="hover:text-blue-600 transition-colors">
+                  Track GIG Waybill / Delivery
                 </Link>
               </li>
               <li>
                 <Link href="/enquiries" prefetch={true} className="hover:text-blue-600 transition-colors">
-                  Corporate Bulk Orders
+                  Corporate Bulk Orders &amp; RFQs
                 </Link>
               </li>
               <li>
                 <Link href="/contact" prefetch={true} className="hover:text-blue-600 transition-colors">
-                  7-Day Return &amp; Exchange Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" prefetch={true} className="hover:text-blue-600 transition-colors">
-                  Help Center &amp; Support
+                  Help Center &amp; Showroom Contacts
                 </Link>
               </li>
             </ul>
@@ -295,28 +295,30 @@ export function Footer() {
         </div>
 
         {/* Bottom Sub-Footer */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] font-extralight text-slate-400 gap-3">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] font-extralight text-slate-500 gap-3">
           <div>
             Copyright &copy; {new Date().getFullYear()} GuaranteedTech Nigeria. All rights reserved.
           </div>
-          <div className="flex items-center gap-4">
-            <Link href="/privacy" className="hover:text-slate-600 transition-colors">
-              Privacy Policy
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4 font-normal text-slate-700">
+            <Link href="/terms" className="hover:text-amber-600 transition-colors underline-offset-2 hover:underline">
+              Terms &amp; Conditions
             </Link>
             <span>&bull;</span>
-            <Link href="/terms" className="hover:text-slate-600 transition-colors">
-              Terms of Service
+            <Link href="/privacy" className="hover:text-amber-600 transition-colors underline-offset-2 hover:underline">
+              Customer Privacy Policy
             </Link>
             <span>&bull;</span>
-            <span>Designed for GuaranteedTech</span>
+            <Link href="/warranty" className="hover:text-amber-600 transition-colors underline-offset-2 hover:underline">
+              Warranty Terms
+            </Link>
             <span>&bull;</span>
             <Link
               href="/admin"
               title="Authorized Operator Access"
               aria-label="Staff Access"
-              className="text-slate-300 hover:text-slate-600 transition-colors inline-flex items-center"
+              className="text-slate-400 hover:text-slate-700 transition-colors inline-flex items-center"
             >
-              <Shield className="w-3 h-3 stroke-[1.2]" />
+              <Shield className="w-3.5 h-3.5 stroke-[1.4]" />
             </Link>
           </div>
         </div>

@@ -54,10 +54,10 @@ export function CarouselContainer({ title, children }: CarouselContainerProps) {
         </div>
       </div>
 
-      {/* Horizontally scrollable container with hidden scrollbar and responsive grid fallback */}
+      {/* Horizontally scrollable container with hidden scrollbar */}
       <div
         ref={scrollRef}
-        className="flex lg:grid lg:grid-cols-5 gap-4 overflow-x-auto scroll-smooth no-scrollbar pb-2"
+        className="flex gap-4 overflow-x-auto scroll-smooth pb-2"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {children}

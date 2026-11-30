@@ -14,10 +14,10 @@ export function SettingsClient({ initialSettings }: { initialSettings: Record<st
   const [tagline, setTagline] = useState(gen.tagline || "Certified Computers, Laptops & IT Hardware in Nigeria");
   const [supportPhone, setSupportPhone] = useState(gen.supportPhone || "+2348067150130");
   const [whatsappNumber, setWhatsappNumber] = useState(gen.whatsappNumber || "2348067150130");
-  const [supportEmail, setSupportEmail] = useState(gen.supportEmail || "guarateedtech17@gmail.com");
+  const [supportEmail, setSupportEmail] = useState(gen.supportEmail || "support@guaranteedtech.org");
   const [defaultDeliveryFee, setDefaultDeliveryFee] = useState(String(gen.defaultDeliveryFee || 4500));
   const [freeDeliveryThreshold, setFreeDeliveryThreshold] = useState(String(gen.freeDeliveryThreshold || 500000));
-  const [announcementText, setAnnouncementText] = useState(gen.announcementText || "⚡ FAST NATIONWIDE DELIVERY VIA GIG LOGISTICS • INSPECT BEFORE PAYMENT ON DELIVERY");
+  const [announcementText, setAnnouncementText] = useState(gen.announcementText || "⚡ NATIONWIDE DELIVERY VIA GIG LOGISTICS • GIG PICKUP: PAY ON COLLECTION • HOME DELIVERY: INSTANT PAYMENT");
   const [announcementLink, setAnnouncementLink] = useState(gen.announcementLink || "/shop");
   const [announcementEnabled, setAnnouncementEnabled] = useState(gen.announcementEnabled !== undefined ? gen.announcementEnabled : true);
 

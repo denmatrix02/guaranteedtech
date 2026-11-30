@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Sparkles,
+  FileText,
 } from "lucide-react";
 
 interface ProductPageProps {
@@ -114,6 +115,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     )
     .map((rel: any) => rel.relatedProduct);
 
+  const activeSpecs = (product.specifications || []).filter(
+    (spec: any) => spec.specValue && spec.specValue.trim().length > 0
+  );
+
   return (
     <div className="bg-white min-h-screen py-6 sm:py-10 border-t border-slate-100">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
@@ -147,6 +152,21 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         {/* Main Product Interactive Box (Client Component for Gallery, Variants & Add to Cart) */}
         <ProductDetailClient product={product as any} />
 
+        {/* Full Product Description & Technical Overview */}
+        {product.fullDescription && (
+          <div className="mt-12 bg-white rounded border border-[#EBEBEB] p-6 sm:p-8">
+            <div className="flex items-center gap-2 mb-6 pb-4 border-b border-slate-100">
+              <FileText className="w-4 h-4 text-[#FFB200]" />
+              <h2 className="text-sm sm:text-base font-light uppercase tracking-[0.16em] text-slate-800">
+                Product Overview &amp; Full Details
+              </h2>
+            </div>
+            <div className="text-xs sm:text-sm font-extralight text-slate-600 leading-relaxed whitespace-pre-line space-y-4">
+              {product.fullDescription}
+            </div>
+          </div>
+        )}
+
         {/* Technical Specifications Matrix */}
         <div className="mt-12 bg-white rounded border border-[#EBEBEB] p-6 sm:p-8">
           <div className="flex items-center gap-2 mb-6 pb-4 border-b border-slate-100">
@@ -157,8 +177,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-3">
-            {product.specifications.length > 0 ? (
-              product.specifications.map((spec: any) => (
+            {activeSpecs.length > 0 ? (
+              activeSpecs.map((spec: any) => (
                 <div
                   key={spec.id}
                   className="flex justify-between py-2 border-b border-slate-100 text-xs"
@@ -225,41 +245,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             </div>
           </div>
         )}
-
-        {/* Customer Reviews Section */}
-        <div className="mt-12 bg-white rounded border border-[#EBEBEB] p-6 sm:p-8">
-          <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
-            <div>
-              <h2 className="text-sm sm:text-base font-light uppercase tracking-[0.16em] text-slate-800">
-                Customer Reviews ({product.reviews.length})
-              </h2>
-              <p className="text-xs font-extralight text-slate-400 mt-0.5">
-                Verified buyer testimonials from Nigerian professionals
-              </p>
-            </div>
-          </div>
-
-          {product.reviews.length === 0 ? (
-            <p className="text-xs font-extralight text-slate-400 py-4 italic">
-              No customer reviews yet. Be the first to review this verified GuaranteedTech system!
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {product.reviews.map((rev: any) => (
-                <div key={rev.id} className="p-4 rounded bg-white border border-[#EBEBEB]">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="font-normal text-xs text-slate-800">{rev.reviewerName}</span>
-                    <span className="text-[10px] font-light text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                      ✓ Verified Purchase
-                    </span>
-                  </div>
-                  <h4 className="font-normal text-xs text-slate-700 mb-1">&quot;{rev.title}&quot;</h4>
-                  <p className="text-xs font-extralight text-slate-500 leading-relaxed">{rev.comment}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );

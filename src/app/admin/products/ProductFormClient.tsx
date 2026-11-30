@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
+  ArrowUp,
+  ArrowDown,
   Save,
   AlertCircle,
   Plus,
@@ -18,6 +20,7 @@ import {
   Layers,
   DollarSign,
   Package,
+  Tag,
   Globe,
   Video,
   Upload,
@@ -27,6 +30,9 @@ import {
   Loader2,
   Eye,
   X,
+  Cloud,
+  CloudOff,
+  RotateCcw,
 } from "lucide-react";
 
 interface ProductFormClientProps {
@@ -138,6 +144,12 @@ export function ProductFormClient({
   const [isNewArrival, setIsNewArrival] = useState(initialProduct?.isNewArrival || false);
   const [onSale, setOnSale] = useState(initialProduct?.onSale || false);
   const [bestReviewed, setBestReviewed] = useState(initialProduct?.bestReviewed || false);
+  const [isSpecialOffer, setIsSpecialOffer] = useState(initialProduct?.isSpecialOffer || false);
+  const [promoDiscountPercent, setPromoDiscountPercent] = useState<number>(
+    initialProduct?.discountPercent && initialProduct.discountPercent > 0
+      ? initialProduct.discountPercent
+      : 10
+  );
   const [enableAddToCart, setEnableAddToCart] = useState(initialProduct?.enableAddToCart !== undefined ? initialProduct.enableAddToCart : true);
   const [enableBuyNow, setEnableBuyNow] = useState(initialProduct?.enableBuyNow !== undefined ? initialProduct.enableBuyNow : true);
   const [enableEnquiries, setEnableEnquiries] = useState(initialProduct?.enableEnquiries !== undefined ? initialProduct.enableEnquiries : true);
@@ -151,6 +163,188 @@ export function ProductFormClient({
   // Submission state
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  // Google Docs-Style Autosave Engine
+  const [draftId, setDraftId] = useState<string | null>(initialProduct?.id || null);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error" | "offline">("idle");
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [hasPendingDraft, setHasPendingDraft] = useState<boolean>(false);
+  const [pendingDraftData, setPendingDraftData] = useState<any>(null);
+  const isFirstRender = useRef(true);
+
+  // Check for pending draft on mount if !isEdit
+  React.useEffect(() => {
+    if (!isEdit) {
+      fetch("/api/admin/products/draft")
+        .then((res) => res.json())
+        .then((data) => {
+          if (data?.draft && data.draft.name) {
+            setPendingDraftData(data.draft);
+            setHasPendingDraft(true);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [isEdit]);
+
+  // Debounced cloud autosave (800ms)
+  React.useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+
+    if (!name.trim() && !sku.trim()) return;
+
+    setSaveStatus("saving");
+    const timer = setTimeout(async () => {
+      try {
+        const payload = {
+          id: draftId,
+          name,
+          subtitle,
+          slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          sku: sku || `DRAFT-${Date.now().toString(36).toUpperCase()}`,
+          brandId,
+          categoryId,
+          series,
+          modelNumber,
+          condition,
+          conditionDetails,
+          shortDescription,
+          fullDescription,
+          intendedUsage: Array.isArray(intendedUsage) ? intendedUsage.join(",") : intendedUsage,
+          basePrice: parseFloat(basePrice) || 0,
+          comparePrice: comparePrice ? parseFloat(comparePrice) : null,
+          costPrice: costPrice ? parseFloat(costPrice) : null,
+          stockQuantity: parseInt(stockQuantity, 10) || 0,
+          lowStockThreshold: parseInt(lowStockThreshold, 10) || 3,
+          availabilityStatus: isEdit ? availabilityStatus : "DRAFT",
+          images,
+          specifications: specifications.filter((s) => s.name.trim().length > 0),
+          warrantyMonths: parseInt(warrantyMonths, 10) || 3,
+          warrantyProvider,
+          warrantyType,
+          warrantyDetails,
+          warrantyTerms,
+          isPublished: isEdit ? isPublished : false,
+          isFeatured,
+          isBestSeller,
+          isNewArrival,
+          onSale,
+          bestReviewed,
+          isSpecialOffer,
+          discountPercent: promoDiscountPercent,
+          seoTitle,
+          seoDescription,
+          focusKeywords,
+        };
+
+        const res = await fetch("/api/admin/products/draft", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.draft?.id) {
+            setDraftId(data.draft.id);
+          }
+          setSaveStatus("saved");
+          const now = new Date();
+          setLastSavedAt(
+            now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+          );
+        } else {
+          setSaveStatus("offline");
+        }
+      } catch {
+        setSaveStatus("offline");
+      }
+    }, 800);
+
+    return () => clearTimeout(timer);
+  }, [
+    name,
+    subtitle,
+    slug,
+    sku,
+    brandId,
+    categoryId,
+    series,
+    modelNumber,
+    condition,
+    conditionDetails,
+    shortDescription,
+    fullDescription,
+    intendedUsage,
+    basePrice,
+    comparePrice,
+    costPrice,
+    stockQuantity,
+    lowStockThreshold,
+    availabilityStatus,
+    images,
+    specifications,
+    warrantyMonths,
+    warrantyProvider,
+    warrantyType,
+    warrantyDetails,
+    warrantyTerms,
+    isPublished,
+    isFeatured,
+    isBestSeller,
+    isNewArrival,
+    onSale,
+    bestReviewed,
+    isSpecialOffer,
+    promoDiscountPercent,
+    seoTitle,
+    seoDescription,
+    focusKeywords,
+  ]);
+
+  const handleRestoreDraft = () => {
+    if (!pendingDraftData) return;
+    const d = pendingDraftData;
+    setDraftId(d.id);
+    if (d.name) setName(d.name);
+    if (d.subtitle) setSubtitle(d.subtitle);
+    if (d.slug) setSlug(d.slug);
+    if (d.sku) setSku(d.sku);
+    if (d.brandId) setBrandId(d.brandId);
+    if (d.categoryId) setCategoryId(d.categoryId);
+    if (d.series) setSeries(d.series);
+    if (d.modelNumber) setModelNumber(d.modelNumber);
+    if (d.condition) setCondition(d.condition);
+    if (d.conditionDetails) setConditionDetails(d.conditionDetails);
+    if (d.shortDescription) setShortDescription(d.shortDescription);
+    if (d.fullDescription) setFullDescription(d.fullDescription);
+    if (d.basePrice) setBasePrice(String(d.basePrice));
+    if (d.comparePrice) setComparePrice(String(d.comparePrice));
+    if (d.costPrice) setCostPrice(String(d.costPrice));
+    if (d.stockQuantity) setStockQuantity(String(d.stockQuantity));
+    if (d.images && d.images.length > 0) setImages(d.images);
+    if (d.specifications && d.specifications.length > 0) {
+      setSpecifications(
+        d.specifications.map((s: any) => ({
+          category: s.category || "GENERAL",
+          name: s.specKey || s.name || "",
+          value: s.specValue || s.value || "",
+        }))
+      );
+    }
+    setHasPendingDraft(false);
+  };
+
+  const handleDiscardDraft = async () => {
+    if (pendingDraftData?.id) {
+      await fetch(`/api/admin/products/draft?id=${pendingDraftData.id}`, { method: "DELETE" }).catch(() => {});
+    }
+    setHasPendingDraft(false);
+    setPendingDraftData(null);
+  };
 
   // Condition preset handler
   const handleConditionChange = (newCond: string) => {
@@ -229,6 +423,28 @@ export function ProductFormClient({
 
   const handleRemoveSpecRow = (idx: number) => {
     setSpecifications(specifications.filter((_, i) => i !== idx));
+  };
+
+  const handleMoveSpecUp = (idx: number) => {
+    if (idx <= 0) return;
+    setSpecifications((prev) => {
+      const copy = [...prev];
+      const temp = copy[idx];
+      copy[idx] = copy[idx - 1];
+      copy[idx - 1] = temp;
+      return copy;
+    });
+  };
+
+  const handleMoveSpecDown = (idx: number) => {
+    if (idx >= specifications.length - 1) return;
+    setSpecifications((prev) => {
+      const copy = [...prev];
+      const temp = copy[idx];
+      copy[idx] = copy[idx + 1];
+      copy[idx + 1] = temp;
+      return copy;
+    });
   };
 
   const handleSpecChange = (idx: number, field: "category" | "name" | "value", val: string) => {
@@ -419,6 +635,17 @@ export function ProductFormClient({
     }
   };
 
+  const handleAutoGenerateSku = () => {
+    const selectedBrand = brands.find((b) => b.id === brandId);
+    const brandPrefix = (selectedBrand?.slug || customBrandName || "GTC").replace(/[^a-zA-Z0-9]/g, "").slice(0, 3).toUpperCase();
+    const cleanModel = (modelNumber || series || name || "PROD")
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .slice(0, 6)
+      .toUpperCase();
+    const rand = Math.floor(100 + Math.random() * 900);
+    setSku(`GT-${brandPrefix}-${cleanModel || "HARD"}-${rand}`);
+  };
+
   // Form Submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -449,7 +676,7 @@ export function ProductFormClient({
         basePrice: parseFloat(basePrice),
         comparePrice: comparePrice ? parseFloat(comparePrice) : null,
         costPrice: costPrice ? parseFloat(costPrice) : null,
-        discountPercent: calculatedDiscount,
+        discountPercent: onSale ? promoDiscountPercent : calculatedDiscount,
         stockQuantity: finalStock,
         lowStockThreshold: parseInt(lowStockThreshold, 10) || 3,
         availabilityStatus: finalStock > 0 ? "IN_STOCK" : "OUT_OF_STOCK",
@@ -466,6 +693,7 @@ export function ProductFormClient({
         isFeatured,
         isBestSeller,
         isNewArrival,
+        isSpecialOffer,
         onSale: onSale || calculatedDiscount > 0,
         bestReviewed,
         enableAddToCart,
@@ -495,6 +723,11 @@ export function ProductFormClient({
       const data = await res.json();
       if (!res.ok || !data.success) {
         throw new Error(data.error || "Failed to save product");
+      }
+
+      // Clear draft upon successful save
+      if (draftId && !isEdit) {
+        fetch(`/api/admin/products/draft?id=${draftId}`, { method: "DELETE" }).catch(() => {});
       }
 
       router.push("/admin/products");
@@ -539,6 +772,34 @@ export function ProductFormClient({
         </div>
 
         <div className="flex items-center gap-2.5">
+          {/* Cloud Autosave Indicator */}
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-light border border-slate-200 bg-slate-50">
+            {saveStatus === "saving" && (
+              <span className="flex items-center gap-1.5 text-amber-600 font-medium">
+                <Loader2 className="w-3 h-3 animate-spin" />
+                <span>Saving draft...</span>
+              </span>
+            )}
+            {saveStatus === "saved" && (
+              <span className="flex items-center gap-1.5 text-emerald-700 font-normal">
+                <Check className="w-3 h-3 text-emerald-600" />
+                <span>Saved to cloud {lastSavedAt ? `(${lastSavedAt})` : ""}</span>
+              </span>
+            )}
+            {saveStatus === "offline" && (
+              <span className="flex items-center gap-1.5 text-slate-500 font-light">
+                <CloudOff className="w-3 h-3 text-slate-400" />
+                <span>Offline cache</span>
+              </span>
+            )}
+            {saveStatus === "idle" && (
+              <span className="flex items-center gap-1.5 text-slate-400 font-light text-[10px]">
+                <Cloud className="w-3 h-3 text-slate-400" />
+                <span>Autosave ready</span>
+              </span>
+            )}
+          </div>
+
           <Link
             href="/admin/products"
             className="px-4 py-2 border border-slate-200 text-slate-600 hover:text-slate-900 rounded-full text-xs font-light tracking-wider uppercase transition-colors"
@@ -555,6 +816,34 @@ export function ProductFormClient({
           </button>
         </div>
       </div>
+
+      {/* Unfinished Cloud Draft Notification Banner */}
+      {hasPendingDraft && !isEdit && (
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 text-amber-900">
+            <Sparkles className="w-4 h-4 text-amber-600 flex-shrink-0" />
+            <span>
+              <strong>Unsaved Draft Detected:</strong> You were previously working on &ldquo;{pendingDraftData?.name || "Untitled System"}&rdquo;. Would you like to resume?
+            </span>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button
+              type="button"
+              onClick={handleRestoreDraft}
+              className="px-3.5 py-1.5 bg-[#FFB200] hover:bg-[#FFA500] text-slate-950 font-medium rounded text-xs transition-colors cursor-pointer"
+            >
+              Resume Draft
+            </button>
+            <button
+              type="button"
+              onClick={handleDiscardDraft}
+              className="px-3.5 py-1.5 bg-white border border-slate-300 text-slate-600 hover:text-slate-900 rounded text-xs transition-colors cursor-pointer"
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
 
       {errorMessage && (
         <div className="p-3.5 rounded bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
@@ -611,14 +900,23 @@ export function ProductFormClient({
             </div>
 
             <div>
-              <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500 mb-1.5">
-                SKU / Hardware Code *
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">
+                  SKU / Hardware Code *
+                </label>
+                <button
+                  type="button"
+                  onClick={handleAutoGenerateSku}
+                  className="text-[10px] font-medium text-amber-600 hover:text-amber-700 underline"
+                >
+                  Auto-Generate
+                </button>
+              </div>
               <input
                 type="text"
                 required
                 value={sku}
-                onChange={(e) => setSku(e.target.value)}
+                onChange={(e) => setSku(e.target.value.toUpperCase())}
                 placeholder="e.g. LNV-T14-G4-01"
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded text-xs font-mono text-slate-800 focus:outline-none focus:border-[#FFB200]"
               />
@@ -942,6 +1240,179 @@ export function ProductFormClient({
                   ₦{(parseFloat(basePrice) - parseFloat(costPrice)).toLocaleString()} (
                   {Math.round(((parseFloat(basePrice) - parseFloat(costPrice)) / parseFloat(basePrice)) * 100)}%)
                 </span>
+              </div>
+            )}
+          </div>
+
+          {/* Dedicated Promotional Settings Section (Requirement 4) */}
+          <div className="p-5 sm:p-6 rounded-lg bg-gradient-to-br from-amber-50/70 via-orange-50/40 to-slate-50 border border-amber-200 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-amber-200/80">
+              <div className="flex items-center gap-2.5">
+                <Tag className="w-4 h-4 text-[#FFB200]" />
+                <div>
+                  <h3 className="text-xs font-medium uppercase tracking-[0.14em] text-slate-800">
+                    Promotional Settings
+                  </h3>
+                  <p className="text-[11px] font-extralight text-slate-500">
+                    Designate this product as a promotional item with custom discount percentage and automatic pricing.
+                  </p>
+                </div>
+              </div>
+
+              {/* 1. Enable Promotion — checkbox/toggle */}
+              <label className="inline-flex items-center gap-2.5 cursor-pointer bg-white px-4 py-2 rounded-full border border-amber-300 shadow-2xs hover:bg-amber-50 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={onSale}
+                  onChange={(e) => {
+                    const isPromo = e.target.checked;
+                    setOnSale(isPromo);
+                    if (isPromo) {
+                      const disc = promoDiscountPercent > 0 ? promoDiscountPercent : 10;
+                      setPromoDiscountPercent(disc);
+                      const currentSelling = parseFloat(basePrice) || 0;
+                      if (!comparePrice && currentSelling > 0) {
+                        setComparePrice(String(currentSelling));
+                        const discounted = Math.round(currentSelling * (1 - disc / 100));
+                        setBasePrice(String(discounted));
+                      }
+                    } else {
+                      if (comparePrice) {
+                        setBasePrice(comparePrice);
+                        setComparePrice("");
+                      }
+                    }
+                  }}
+                  className="w-4 h-4 text-[#FFB200] rounded focus:ring-[#FFB200]"
+                />
+                <span className="text-xs font-medium text-slate-800">
+                  {onSale ? "Promotion Active" : "Enable Promotion"}
+                </span>
+              </label>
+            </div>
+
+            {onSale && (
+              <div className="space-y-4 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                  {/* 2. Original Price */}
+                  <div>
+                    <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-slate-600 mb-1.5">
+                      Original / Regular Price (₦ NGN) *
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-normal">₦</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="500"
+                        value={comparePrice || basePrice}
+                        onChange={(e) => {
+                          const orig = e.target.value;
+                          setComparePrice(orig);
+                          const origNum = parseFloat(orig) || 0;
+                          const disc = promoDiscountPercent || 10;
+                          if (origNum > 0) {
+                            const newDiscounted = Math.round(origNum * (1 - disc / 100));
+                            setBasePrice(String(newDiscounted));
+                          }
+                        }}
+                        placeholder="500000"
+                        className="w-full pl-8 pr-4 py-2.5 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                      />
+                    </div>
+                    <span className="text-[10px] font-extralight text-slate-500 mt-1 block">
+                      Standard regular selling price before discount.
+                    </span>
+                  </div>
+
+                  {/* 3. Discount Percentage */}
+                  <div>
+                    <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-slate-600 mb-1.5">
+                      Discount Percentage (%) *
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="number"
+                        min="1"
+                        max="90"
+                        value={promoDiscountPercent}
+                        onChange={(e) => {
+                          const pct = parseInt(e.target.value, 10) || 0;
+                          setPromoDiscountPercent(pct);
+                          const origNum = parseFloat(comparePrice || basePrice) || 0;
+                          if (origNum > 0 && pct > 0) {
+                            const newDiscounted = Math.round(origNum * (1 - pct / 100));
+                            setBasePrice(String(newDiscounted));
+                          }
+                        }}
+                        placeholder="10"
+                        className="w-full pl-4 pr-8 py-2.5 bg-white border border-slate-300 rounded text-xs font-normal text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-normal">%</span>
+                    </div>
+                    <span className="text-[10px] font-extralight text-slate-500 mt-1 block">
+                      Applies discount and badge on storefront.
+                    </span>
+                  </div>
+
+                  {/* 4. Discounted Price (Auto-calculated / custom) */}
+                  <div>
+                    <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-slate-600 mb-1.5">
+                      Discounted Promotional Price (₦ NGN) *
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-normal">₦</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="500"
+                        value={basePrice}
+                        onChange={(e) => {
+                          const discVal = e.target.value;
+                          setBasePrice(discVal);
+                          const origNum = parseFloat(comparePrice) || 0;
+                          const discNum = parseFloat(discVal) || 0;
+                          if (origNum > discNum && origNum > 0) {
+                            const calculatedPct = Math.round(((origNum - discNum) / origNum) * 100);
+                            setPromoDiscountPercent(calculatedPct);
+                          }
+                        }}
+                        placeholder="450000"
+                        className="w-full pl-8 pr-4 py-2.5 bg-white border border-amber-300 rounded text-xs font-medium text-amber-700 focus:outline-none focus:border-[#FFB200]"
+                      />
+                    </div>
+                    <span className="text-[10px] font-extralight text-slate-500 mt-1 block">
+                      Actual customer price charged at checkout.
+                    </span>
+                  </div>
+                </div>
+
+                {/* Promotional Summary Banner */}
+                <div className="p-3.5 bg-white/95 rounded border border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded bg-red-500 text-white font-medium text-[10px] tracking-wider">
+                      -{promoDiscountPercent}% OFF
+                    </span>
+                    <span className="text-slate-600 font-light">
+                      Customer saves:{" "}
+                      <strong className="font-normal text-emerald-600">
+                        ₦{Math.max(0, (parseFloat(comparePrice || basePrice) || 0) - (parseFloat(basePrice) || 0)).toLocaleString()}
+                      </strong>
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-4 text-[11px]">
+                    <label className="flex items-center gap-1.5 cursor-pointer text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={isSpecialOffer}
+                        onChange={(e) => setIsSpecialOffer(e.target.checked)}
+                        className="w-3.5 h-3.5 text-[#FFB200] rounded"
+                      />
+                      <span>Mark as Special Offer</span>
+                    </label>
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -1504,8 +1975,26 @@ export function ProductFormClient({
                     />
                     <button
                       type="button"
+                      disabled={idx === 0}
+                      onClick={() => handleMoveSpecUp(idx)}
+                      className="p-1.5 text-slate-400 hover:text-slate-800 disabled:opacity-20 rounded transition-colors flex-shrink-0 cursor-pointer"
+                      title="Move spec up"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === specifications.length - 1}
+                      onClick={() => handleMoveSpecDown(idx)}
+                      className="p-1.5 text-slate-400 hover:text-slate-800 disabled:opacity-20 rounded transition-colors flex-shrink-0 cursor-pointer"
+                      title="Move spec down"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handleRemoveSpecRow(idx)}
-                      className="p-1.5 text-slate-400 hover:text-red-600 rounded transition-colors flex-shrink-0"
+                      className="p-1.5 text-slate-400 hover:text-red-600 rounded transition-colors flex-shrink-0 cursor-pointer"
                       title="Remove spec row"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1646,13 +2135,39 @@ export function ProductFormClient({
 
             <label className="p-4 bg-slate-50 border border-slate-200 rounded flex items-center justify-between cursor-pointer hover:bg-slate-100 transition-colors">
               <div>
-                <span className="text-xs font-normal text-slate-800 block">On Sale Badge</span>
-                <span className="text-[10px] font-extralight text-slate-400">Highlights promotional price</span>
+                <span className="text-xs font-normal text-slate-800 block">On Sale Promotion</span>
+                <span className="text-[10px] font-extralight text-slate-400">Include in On Sale homepage matrix</span>
               </div>
               <input
                 type="checkbox"
                 checked={onSale}
                 onChange={(e) => setOnSale(e.target.checked)}
+                className="w-4 h-4 text-[#FFB200] rounded focus:ring-[#FFB200]"
+              />
+            </label>
+
+            <label className="p-4 bg-slate-50 border border-slate-200 rounded flex items-center justify-between cursor-pointer hover:bg-slate-100 transition-colors">
+              <div>
+                <span className="text-xs font-normal text-slate-800 block">Best Reviewed Collection</span>
+                <span className="text-[10px] font-extralight text-slate-400">Include in Best Reviewed column</span>
+              </div>
+              <input
+                type="checkbox"
+                checked={bestReviewed}
+                onChange={(e) => setBestReviewed(e.target.checked)}
+                className="w-4 h-4 text-[#FFB200] rounded focus:ring-[#FFB200]"
+              />
+            </label>
+
+            <label className="p-4 bg-slate-50 border border-slate-200 rounded flex items-center justify-between cursor-pointer hover:bg-slate-100 transition-colors">
+              <div>
+                <span className="text-xs font-normal text-slate-800 block">Special Offer</span>
+                <span className="text-[10px] font-extralight text-slate-400">Featured promotional deal</span>
+              </div>
+              <input
+                type="checkbox"
+                checked={isSpecialOffer}
+                onChange={(e) => setIsSpecialOffer(e.target.checked)}
                 className="w-4 h-4 text-[#FFB200] rounded focus:ring-[#FFB200]"
               />
             </label>

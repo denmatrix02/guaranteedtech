@@ -181,6 +181,22 @@ export async function POST(request: Request) {
       );
     }
 
+    // Sanitize and check unique SKU
+    const cleanSku = String(sku).trim().toUpperCase();
+    const existingWithSku = await prisma.product.findUnique({
+      where: { sku: cleanSku },
+      select: { id: true, name: true, sku: true },
+    });
+    if (existingWithSku) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `SKU "${cleanSku}" is already in use by product "${existingWithSku.name}". Please provide a unique SKU or auto-generate one.`,
+        },
+        { status: 400 }
+      );
+    }
+
     // Auto-generate or sanitize slug
     const cleanSlug = (customSlug || name)
       .toLowerCase()
@@ -215,7 +231,7 @@ export async function POST(request: Request) {
         name,
         subtitle: subtitle || null,
         slug: finalSlug,
-        sku,
+        sku: cleanSku,
         brandId: resolvedBrandId,
         categoryId,
         series: series || null,
@@ -289,6 +305,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, product: newProduct });
   } catch (err: any) {
     console.error("Create product error:", err);
+    if (err?.code === "P2002") {
+      const target = err.meta?.target;
+      const field = Array.isArray(target) ? target.join(", ") : String(target || "fields");
+      if (field.includes("sku")) {
+        return NextResponse.json(
+          { success: false, error: "A product with this SKU already exists. Please provide a unique SKU code." },
+          { status: 400 }
+        );
+      }
+      return NextResponse.json(
+        { success: false, error: `A product with this ${field} already exists. Please choose a unique value.` },
+        { status: 400 }
+      );
+    }
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
 }

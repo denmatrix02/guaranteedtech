@@ -3,16 +3,16 @@ import Link from "next/link";
 import prisma from "@/lib/prisma";
 import { formatNaira } from "@/lib/currency";
 import { CarouselContainer } from "@/components/ui/CarouselContainer";
-import { ReviewsCarousel } from "@/components/ui/ReviewsCarousel";
 import { CategoryCarousel } from "@/components/home/CategoryCarousel";
+import { PromoCountdownBanner } from "@/components/home/PromoCountdownBanner";
 import {
   ShoppingCart,
   Award,
   Tag,
   CheckCircle2,
-  Star,
   ArrowRight,
   ExternalLink,
+  Truck,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -26,17 +26,30 @@ export default async function HomePage() {
     instagramGallerySection,
     livePromo,
     dbCategories,
-    dbReviews,
+    dbProducts,
+    collectionSections,
   ] = await Promise.all([
     prisma.product.findMany({
-      where: { isFeatured: true, availabilityStatus: "IN_STOCK", isArchived: false },
-      take: 4,
-      include: { brand: true, category: true, images: { orderBy: { displayOrder: "asc" } } },
+      where: { isFeatured: true, availabilityStatus: "IN_STOCK", isArchived: false, isPublished: true },
+      take: 6,
+      orderBy: { createdAt: "desc" },
+      include: {
+        brand: true,
+        category: true,
+        images: { orderBy: { displayOrder: "asc" } },
+        reviews: { where: { isApproved: true }, select: { rating: true } },
+      },
     }),
     prisma.product.findMany({
-      where: { isBestSeller: true, availabilityStatus: "IN_STOCK", isArchived: false },
-      take: 5,
-      include: { brand: true, category: true, images: { orderBy: { displayOrder: "asc" } } },
+      where: { isPublished: true, isArchived: false },
+      take: 12,
+      orderBy: [{ salesCount: "desc" }, { isBestSeller: "desc" }, { createdAt: "desc" }],
+      include: {
+        brand: true,
+        category: true,
+        images: { orderBy: { displayOrder: "asc" } },
+        reviews: { where: { isApproved: true }, select: { rating: true } },
+      },
     }),
     prisma.homepageSection.findUnique({
       where: { sectionKey: "latest_posts" },
@@ -64,10 +77,25 @@ export default async function HomePage() {
       where: { isPublished: true },
       orderBy: { displayOrder: "asc" },
     }),
-    prisma.review.findMany({
-      where: { isApproved: true },
-      take: 4,
+    // Fetch latest published products for 4-column matrix
+    prisma.product.findMany({
+      where: { isPublished: true, isArchived: false },
+      take: 24,
       orderBy: { createdAt: "desc" },
+      include: {
+        brand: true,
+        category: true,
+        images: { orderBy: { displayOrder: "asc" } },
+        reviews: { where: { isApproved: true }, select: { rating: true } },
+      },
+    }),
+    // Fetch admin collection configurations
+    prisma.homepageSection.findMany({
+      where: {
+        sectionKey: {
+          in: ["featured_products", "latest_items", "best_reviewed", "on_sale", "best_sellers"],
+        },
+      },
     }),
   ]);
 
@@ -83,137 +111,144 @@ export default async function HomePage() {
       }))
     : undefined;
 
-  // Dynamic active promotion
-  const promoTitle = livePromo?.title || "30% DISCOUNT ON APPLE COLLECTION";
-  const promoImage = livePromo?.bannerUrl || "/images/ui/promo_laptop.jpg";
-  const promoCtaLabel = livePromo?.ctaLabel || "DISCOVER NOW";
-  const promoCtaUrl = livePromo?.ctaUrl || "/products/category/laptops?brand=apple";
-
-  let promoDays = 21, promoHours = 22, promoMins = 19, promoSecs = 30;
-  if (livePromo?.endAt) {
-    const diff = Math.max(0, new Date(livePromo.endAt).getTime() - Date.now());
-    promoDays = Math.floor(diff / (1000 * 60 * 60 * 24));
-    promoHours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-    promoMins = Math.floor((diff / (1000 * 60)) % 60);
-    promoSecs = Math.floor((diff / 1000) % 60);
-  }
-
   // 1. Categories exact 1:1 match from reference UI (01 Home.jpg) with verified dedicated routes
   const uiCategories = [
-    { name: "Printers", image: "/images/ui/category_1.jpg", href: "/products/category/printers" },
-    { name: "Projectors", image: "/images/ui/category_2.jpg", href: "/products/category/projectors" },
-    { name: "Equipment", image: "/images/ui/category_3.jpg", href: "/products/category/equipment" },
-    { name: "Desktops", image: "/images/ui/category_4.jpg", href: "/products/category/desktops" },
-    { name: "Inks & Toner", image: "/images/ui/category_5.jpg", href: "/products/category/inks-toner" },
-    { name: "Laptops", image: "/images/ui/category_6.jpg", href: "/products/category/laptops" },
+    { name: "Printers", image: "/images/ui/category_1.jpg", href: "/shop?category=a4-printers" },
+    { name: "Projectors", image: "/images/ui/category_2.jpg", href: "/shop?category=projectors" },
+    { name: "Equipment", image: "/images/ui/category_3.jpg", href: "/shop?category=other-accessories" },
+    { name: "Desktops", image: "/images/ui/category_4.jpg", href: "/shop?category=desktops" },
+    { name: "Inks & Toner", image: "/images/ui/category_5.jpg", href: "/shop?category=toner" },
+    { name: "Laptops", image: "/images/ui/category_6.jpg", href: "/shop?category=laptops" },
   ];
 
-  // 2. Best selling items exact 1:1 match from reference UI (Row of 5 cards)
-  const bestSellers = [
-    {
-      id: "bs-1",
-      name: "Apple MacBook Pro 16",
-      price: 3450000,
-      image: "/images/ui/bestseller_1.jpg",
-      slug: "apple-macbook-pro-16-m3-pro-18gb-512gb-space-black",
-      rating: 5,
-    },
-    {
-      id: "bs-2",
-      name: "HP Pavilion 15 Touchscreen",
-      price: 585000,
-      image: "/images/ui/bestseller_2.jpg",
-      slug: "hp-elitebook-840-g8-core-i7-16gb-512gb",
-      rating: 5,
-    },
-    {
-      id: "bs-3",
-      name: "Cisco Catalyst Gigabit Switch",
-      price: 320000,
-      image: "/images/ui/bestseller_3.jpg",
-      slug: "samsung-980-pro-1tb-nvme-pcie-4-ssd",
-      rating: 5,
-    },
-    {
-      id: "bs-4",
-      name: "Lenovo ThinkPad X1 Carbon",
-      price: 720000,
-      image: "/images/ui/bestseller_4.jpg",
-      slug: "lenovo-thinkpad-t490s-core-i7-16gb-256gb-touchscreen",
-      rating: 5,
-    },
-    {
-      id: "bs-5",
-      name: "Dell OptiPlex Tower Workstation",
-      price: 450000,
-      image: "/images/ui/bestseller_5.jpg",
-      slug: "dell-latitude-7420-core-i7-16gb-512gb",
-      rating: 5,
-    },
-  ];
+  // 2. Resolve Admin Collections & Dynamic Configuration
+  const getSection = (key: string) => collectionSections?.find((s: any) => s.sectionKey === key);
+  const bestSellersSec = getSection("best_sellers");
+  const featuredSec = getSection("featured_products");
+  const latestSec = getSection("latest_items");
+  const bestReviewedSec = getSection("best_reviewed");
+  const onSaleSec = getSection("on_sale");
 
-  // 3. 4-Column Product Matrix Data (Featured, Latest, Best Reviewed, On Sale)
+  const parseConfig = (sec: any) => {
+    try {
+      return sec?.configJson ? JSON.parse(sec.configJson) : {};
+    } catch {
+      return {};
+    }
+  };
+
+  const bestSellersConfig = parseConfig(bestSellersSec);
+  const featuredConfig = parseConfig(featuredSec);
+  const latestConfig = parseConfig(latestSec);
+  const bestReviewedConfig = parseConfig(bestReviewedSec);
+  const onSaleConfig = parseConfig(onSaleSec);
+
+  // Helper to resolve curated products or fallback
+  const allDbPool = [...dbProducts, ...bestSellerDbProducts, ...featuredDbProducts];
+  const uniqueDbProducts = Array.from(new Map(allDbPool.map((p) => [p.id, p])).values());
+
+  const resolveCuratedOrFallback = (
+    curatedIds: string[] | undefined,
+    fallbackList: any[],
+    limit: number
+  ) => {
+    if (curatedIds && Array.isArray(curatedIds) && curatedIds.length > 0) {
+      const curated = curatedIds
+        .map((id) => uniqueDbProducts.find((p) => p.id === id))
+        .filter(Boolean);
+      if (curated.length > 0) {
+        return curated.slice(0, limit);
+      }
+    }
+    return fallbackList.slice(0, limit);
+  };
+
+  // Best Sellers (Curated IDs or Ranked by Actual Sales Records)
+  const sortedBySales = [...bestSellerDbProducts].sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0));
+  const resolvedBestSellerProducts = resolveCuratedOrFallback(
+    bestSellersConfig.productIds,
+    sortedBySales.length > 0 ? sortedBySales : dbProducts,
+    8
+  );
+
+  const bestSellers = resolvedBestSellerProducts.map((p: any) => {
+    const revCount = p.reviews?.length || 0;
+    const avgRating =
+      revCount > 0
+        ? Number((p.reviews.reduce((sum: number, r: any) => sum + r.rating, 0) / revCount).toFixed(1))
+        : null;
+
+    return {
+      id: p.id,
+      name: p.name,
+      price: p.basePrice,
+      image: p.images?.[0]?.url || "/images/ui/bestseller_2.jpg",
+      slug: p.slug,
+      brand: p.brand?.name,
+      category: p.category?.name,
+      salesCount: p.salesCount || 0,
+      rating: avgRating,
+      reviewCount: revCount,
+    };
+  });
+
+  // 3. 4-Column Product Matrix Data (Featured, Latest Items, Best Reviewed, On Sale)
+  const resolvedFeatured = resolveCuratedOrFallback(
+    featuredConfig.productIds,
+    featuredDbProducts.length > 0 ? featuredDbProducts : dbProducts.filter((p: any) => p.isFeatured),
+    3
+  );
+  const featuredItems = (resolvedFeatured.length > 0 ? resolvedFeatured : dbProducts.slice(0, 3)).map((p: any) => ({
+    name: p.name,
+    price: p.basePrice,
+    image: p.images?.[0]?.url || "/images/ui/bestseller_2.jpg",
+    slug: p.slug,
+  }));
+
+  const resolvedLatest = resolveCuratedOrFallback(
+    latestConfig.productIds,
+    dbProducts, // sorted by createdAt desc by default
+    3
+  );
+  const latestItems = (resolvedLatest.length > 0 ? resolvedLatest : dbProducts.slice(0, 3)).map((p: any) => ({
+    name: p.name,
+    price: p.basePrice,
+    image: p.images?.[0]?.url || "/images/ui/bestseller_1.jpg",
+    slug: p.slug,
+  }));
+
+  const resolvedBestReviewed = resolveCuratedOrFallback(
+    bestReviewedConfig.productIds,
+    dbProducts.filter((p: any) => p.bestReviewed || (p.reviews && p.reviews.length > 0)),
+    3
+  );
+  const bestReviewedItems = (resolvedBestReviewed.length > 0 ? resolvedBestReviewed : dbProducts.slice(3, 6)).map((p: any) => ({
+    name: p.name,
+    price: p.basePrice,
+    image: p.images?.[0]?.url || "/images/ui/bestseller_3.jpg",
+    slug: p.slug,
+  }));
+
+  const resolvedOnSale = resolveCuratedOrFallback(
+    onSaleConfig.productIds,
+    dbProducts.filter((p: any) => p.onSale || (p.discountPercent && p.discountPercent > 0)),
+    3
+  );
+  const onSaleItems = (resolvedOnSale.length > 0 ? resolvedOnSale : dbProducts.slice(6, 9)).map((p: any) => ({
+    name: p.name,
+    price: p.basePrice,
+    image: p.images?.[0]?.url || "/images/ui/bestseller_4.jpg",
+    slug: p.slug,
+  }));
+
   const matrixColumns = [
-    {
-      title: "FEATURED",
-      items: [
-        { name: "ThinkPad T490s Touch", price: 485000, image: "/images/ui/bestseller_4.jpg", slug: "lenovo-thinkpad-t490s-core-i7-16gb-256gb-touchscreen" },
-        { name: "HP EliteBook 840 G8", price: 620000, image: "/images/ui/bestseller_2.jpg", slug: "hp-elitebook-840-g8-core-i7-16gb-512gb" },
-        { name: "Logitech MX Master 3S", price: 135000, image: "/images/ui/bestseller_3.jpg", slug: "logitech-mx-master-3s-wireless-mouse-graphite" },
-      ],
-    },
-    {
-      title: "LATEST ITEMS",
-      items: [
-        { name: "MacBook Pro 16 M3 Pro", price: 3450000, image: "/images/ui/bestseller_1.jpg", slug: "apple-macbook-pro-16-m3-pro-18gb-512gb-space-black" },
-        { name: "ASUS ROG Zephyrus G14", price: 2100000, image: "/images/ui/bestseller_4.jpg", slug: "asus-rog-zephyrus-g14-ryzen-9-rtx-4060-1tb-ssd" },
-        { name: "Samsung 980 PRO 1TB", price: 165000, image: "/images/ui/bestseller_5.jpg", slug: "samsung-980-pro-1tb-nvme-pcie-4-ssd" },
-      ],
-    },
-    {
-      title: "BEST REVIEWED",
-      items: [
-        { name: "Dell Latitude 7420", price: 540000, image: "/images/ui/bestseller_2.jpg", slug: "dell-latitude-7420-core-i7-16gb-512gb" },
-        { name: "Dell UltraSharp 27 4K", price: 780000, image: "/images/ui/bestseller_5.jpg", slug: "dell-ultrasharp-u2723qe-27-4k-usb-c-monitor" },
-        { name: "APC Smart-UPS 1500VA", price: 650000, image: "/images/ui/bestseller_3.jpg", slug: "apc-smart-ups-1500va-lcd-230v-pure-sine-wave" },
-      ],
-    },
-    {
-      title: "ON SALE",
-      items: [
-        { name: "HP EliteBook 840 G7", price: 470000, image: "/images/ui/bestseller_2.jpg", slug: "hp-elitebook-840-g7-core-i5-16gb-256gb" },
-        { name: "HP LaserJet Pro MFP", price: 590000, image: "/images/ui/category_1.jpg", slug: "hp-laserjet-pro-mfp-m428fdw-wireless-printer" },
-        { name: "Anker 555 8-in-1 Hub", price: 85000, image: "/images/ui/bestseller_3.jpg", slug: "anker-555-usb-c-hub-8-in-1-powerexpand" },
-      ],
-    },
-  ];
+    { title: "FEATURED", items: featuredItems, isPublished: featuredSec?.isPublished !== false },
+    { title: "LATEST ITEMS", items: latestItems, isPublished: latestSec?.isPublished !== false },
+    { title: "BEST REVIEWED", items: bestReviewedItems, isPublished: bestReviewedSec?.isPublished !== false },
+    { title: "ON SALE", items: onSaleItems, isPublished: onSaleSec?.isPublished !== false },
+  ].filter((c) => c.isPublished);
 
-  // 4. Customer Reviews exact 1:1 match with genuine feedback
-  const reviews = [
-    {
-      id: "r1",
-      name: "Emeka Okonkwo",
-      location: "Lekki, Lagos",
-      comment: "Ordered 4 ThinkPad T490s laptops for our remote engineering team. All arrived in pristine Grade A+ condition with battery health above 90%. Tested upon delivery before payment.",
-      rating: 5,
-    },
-    {
-      id: "r2",
-      name: "Tunde Lawal",
-      location: "Abuja, FCT",
-      comment: "GuaranteedTech is my go-to vendor in Nigeria. GIG Logistics delivered my HP EliteBook to Wuse II within 48 hours. Perfectly packaged, original charger, and genuine warranty.",
-      rating: 5,
-    },
-    {
-      id: "r3",
-      name: "Amina Bello",
-      location: "Port Harcourt, Rivers",
-      comment: "Legitimate enterprise machines at unbeatable prices. The 3-month comprehensive warranty and active WhatsApp support team give total peace of mind for corporate sourcing.",
-      rating: 5,
-    },
-  ];
-
-  // 5. Dynamic Latest Posts from Backend (linking directly to Facebook)
+  // 4. Dynamic Latest Posts from Backend (linking directly to Facebook)
   const defaultFacebookUrl = "https://www.facebook.com/share/1VKj3gkgd2/?mibextid=wwXIfr";
   const posts = (latestPostsDbSection?.banners && latestPostsDbSection.banners.length > 0)
     ? latestPostsDbSection.banners.map((b: any) => ({
@@ -235,9 +270,9 @@ export default async function HomePage() {
         },
         {
           id: "p2",
-          tag: "ENTERPRISE",
-          title: "How to Choose the Right Desktop Workstation",
-          desc: "Factors to consider when selecting CAD, 3D animation, and deep learning workstation towers.",
+          tag: "SPECIAL DEAL",
+          title: "HP EliteBook 850 G4 Intel Core i7",
+          desc: "15.6-inch Full HD, 8GB RAM, 256GB SSD, Backlit Keyboard — Inspected & Certified.",
           image: "/images/ui/post_2.jpg",
           facebookUrl: defaultFacebookUrl,
         },
@@ -332,21 +367,21 @@ export default async function HomePage() {
       </section>
 
       {/* =========================================================================
-          2. FOUR FEATURE VALUE PROPOSITIONS (Intentional Extra-Light / Light Body)
-          FREE DELIVERY | QUALITY GUARANTEE | DAILY OFFERS | PAYMENT ON DELIVERY
+          2. FOUR FEATURE VALUE PROPOSITIONS (Clear Delivery & Payment Terms)
+          HOME DELIVERY | QUALITY GUARANTEE | DAILY OFFERS | GIG PICKUP CENTRE
          ========================================================================= */}
       <section className="py-10 bg-white border-b border-slate-100">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            {/* Feature 1: FREE DELIVERY */}
+            {/* Feature 1: HOME DELIVERY — INSTANT PAYMENT */}
             <div className="flex items-start gap-3.5">
-              <ShoppingCart className="w-5 h-5 text-[#FFB200] flex-shrink-0 stroke-[1.5] mt-0.5" />
+              <Truck className="w-5 h-5 text-[#FFB200] flex-shrink-0 stroke-[1.5] mt-0.5" />
               <div>
                 <h4 className="font-normal text-xs uppercase tracking-[0.14em] text-slate-800">
-                  FREE DELIVERY
+                  HOME DELIVERY — INSTANT PAYMENT
                 </h4>
                 <p className="text-[11px] font-extralight text-slate-500 mt-1 leading-snug">
-                  Fast, insured nationwide logistics across all 36 states via GIG Logistics.
+                  Customers choosing home delivery must complete payment before their order is dispatched.
                 </p>
               </div>
             </div>
@@ -377,15 +412,15 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {/* Feature 4: PAYMENT ON DELIVERY */}
+            {/* Feature 4: GIG PICKUP CENTRE — PAY ON DELIVERY */}
             <div className="flex items-start gap-3.5">
               <CheckCircle2 className="w-5 h-5 text-[#FFB200] flex-shrink-0 stroke-[1.5] mt-0.5" />
               <div>
                 <h4 className="font-normal text-xs uppercase tracking-[0.14em] text-slate-800">
-                  PAYMENT ON DELIVERY
+                  GIG PICKUP CENTRE — PAY ON DELIVERY
                 </h4>
                 <p className="text-[11px] font-extralight text-slate-500 mt-1 leading-snug">
-                  Inspect, power on, and verify your laptop upon delivery before payment.
+                  Customers choosing delivery to an eligible GIG Logistics pickup centre can pay when collecting their order.
                 </p>
               </div>
             </div>
@@ -404,110 +439,63 @@ export default async function HomePage() {
       </section>
 
       {/* =========================================================================
-          4. BEST SELLING ITEMS (Hatched Header with Interactive Carousel Arrows)
-          5 Product Cards with Cutouts, 5 Gold Stars, and Yellow Prices
+          4. BEST SELLING ITEMS (Real Database Records - Zero Fabricated Stars)
          ========================================================================= */}
-      <section className="py-12 bg-white">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
-          <CarouselContainer title="BEST SELLING ITEMS">
-            {bestSellers.map((item) => (
-              <div
-                key={item.id}
-                className="bg-white border border-[#EBEBEB] rounded p-4 flex flex-col justify-between hover:shadow-xs hover:border-amber-400 transition-all text-center group min-w-[200px] lg:min-w-0 flex-shrink-0 lg:flex-shrink"
-              >
-                <Link href={`/products/${item.slug}`} prefetch={true} className="block">
-                  <div className="w-full h-32 flex items-center justify-center mb-3">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="max-h-28 max-w-full object-contain group-hover:scale-105 transition-transform duration-200"
-                    />
-                  </div>
-                  <h3 className="text-xs font-light text-slate-700 group-hover:text-blue-600 transition-colors line-clamp-1">
-                    {item.name}
-                  </h3>
-                </Link>
+      {bestSellersSec?.isPublished !== false && bestSellers.length > 0 && (
+        <section className="py-12 bg-white">
+          <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
+            <CarouselContainer title="BEST SELLING ITEMS">
+              {bestSellers.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-white border border-[#EBEBEB] rounded p-4 flex flex-col justify-between hover:shadow-xs hover:border-amber-400 transition-all text-center group min-w-[210px] sm:min-w-[230px] flex-shrink-0"
+                >
+                  <Link href={`/products/${item.slug}`} prefetch={true} className="block">
+                    <div className="w-full h-32 flex items-center justify-center mb-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="max-h-28 max-w-full object-contain group-hover:scale-105 transition-transform duration-200"
+                      />
+                    </div>
+                    {item.brand && (
+                      <span className="text-[10px] uppercase font-light tracking-wider text-slate-400 block mb-0.5">
+                        {item.brand}
+                      </span>
+                    )}
+                    <h3 className="text-xs font-light text-slate-700 group-hover:text-blue-600 transition-colors line-clamp-2 leading-snug">
+                      {item.name}
+                    </h3>
+                  </Link>
 
-                <div className="pt-2 flex flex-col items-center">
-                  {/* Rating Stars */}
-                  <div className="flex items-center gap-0.5 text-amber-400 my-1 justify-center">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-3 h-3 fill-current" />
-                    ))}
+                  <div className="pt-3 border-t border-slate-50 mt-2 flex flex-col items-center">
+                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-light mb-1">
+                      Verified In Stock
+                    </span>
+                    {/* Price in Yellow/Gold */}
+                    <span className="text-xs sm:text-sm font-normal text-[#FFB200]">
+                      {formatNaira(item.price)}
+                    </span>
                   </div>
-
-                  {/* Price in Yellow/Gold */}
-                  <span className="text-xs sm:text-sm font-normal text-[#FFB200]">
-                    {formatNaira(item.price)}
-                  </span>
                 </div>
-              </div>
-            ))}
-          </CarouselContainer>
-        </div>
-      </section>
+              ))}
+            </CarouselContainer>
+          </div>
+        </section>
+      )}
 
       {/* =========================================================================
-          5. 30% DISCOUNT BANNER (Intentional Typography Hierarchy)
+          5. PROMOTIONAL DISCOUNT BANNER & LIVE COUNTDOWN (Africa/Lagos: Dec 15, 2026)
          ========================================================================= */}
-      <section className="py-16 bg-[#F8F9FA] border-y border-slate-100">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Left Laptop Visual */}
-            <div className="lg:col-span-6 flex justify-center items-center">
-              <div className="w-full max-w-md">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={promoImage}
-                  alt={promoTitle}
-                  className="w-full h-auto object-contain hover:scale-105 transition-transform duration-300"
-                />
-              </div>
-            </div>
-
-            {/* Right Campaign Headline, Countdown, Button */}
-            <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
-              <h2 className="text-xl sm:text-2xl lg:text-4xl font-normal text-slate-800 tracking-tight leading-snug sm:leading-tight uppercase break-words">
-                {promoTitle}
-              </h2>
-
-              {/* Responsive Countdown Timer */}
-              <div className="flex items-center justify-center lg:justify-start gap-2.5 sm:gap-4">
-                <div className="flex flex-col items-center">
-                  <span className="text-xl sm:text-2xl lg:text-3xl font-light text-slate-800">{promoDays}</span>
-                  <span className="text-[9px] sm:text-[10px] uppercase font-extralight text-slate-400 mt-0.5 tracking-widest">Days</span>
-                </div>
-                <span className="text-lg sm:text-xl font-extralight text-slate-300 -mt-2.5 sm:-mt-3">:</span>
-                <div className="flex flex-col items-center">
-                  <span className="text-xl sm:text-2xl lg:text-3xl font-light text-slate-800">{promoHours}</span>
-                  <span className="text-[9px] sm:text-[10px] uppercase font-extralight text-slate-400 mt-0.5 tracking-widest">Hours</span>
-                </div>
-                <span className="text-lg sm:text-xl font-extralight text-slate-300 -mt-2.5 sm:-mt-3">:</span>
-                <div className="flex flex-col items-center">
-                  <span className="text-xl sm:text-2xl lg:text-3xl font-light text-slate-800">{promoMins}</span>
-                  <span className="text-[9px] sm:text-[10px] uppercase font-extralight text-slate-400 mt-0.5 tracking-widest">Mins</span>
-                </div>
-                <span className="text-lg sm:text-xl font-extralight text-slate-300 -mt-2.5 sm:-mt-3">:</span>
-                <div className="flex flex-col items-center">
-                  <span className="text-xl sm:text-2xl lg:text-3xl font-light text-slate-800">{promoSecs}</span>
-                  <span className="text-[9px] sm:text-[10px] uppercase font-extralight text-slate-400 mt-0.5 tracking-widest">Secs</span>
-                </div>
-              </div>
-
-              <div>
-                <Link
-                  href={promoCtaUrl}
-                  prefetch={true}
-                  className="inline-block bg-[#FFB200] hover:bg-[#FFA500] text-white font-light text-xs uppercase tracking-[0.16em] px-7 sm:px-8 py-2.5 sm:py-3 rounded-full shadow-xs transition-colors"
-                >
-                  {promoCtaLabel}
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <PromoCountdownBanner
+        title={livePromo?.title || "10% DISCOUNT ON HP ELITEBOOK 840 G3"}
+        imageUrl={livePromo?.bannerUrl || "/images/ui/promo_laptop.jpg"}
+        ctaLabel={livePromo?.ctaLabel || "SHOP ELITEBOOK COLLECTION"}
+        ctaUrl={livePromo?.ctaUrl || "/shop?category=laptops"}
+        targetDateIso={livePromo?.endAt ? new Date(livePromo.endAt).toISOString() : "2026-12-15T23:59:59+01:00"}
+        isActive={livePromo?.isActive !== false}
+      />
 
       {/* =========================================================================
           6. FOUR-COLUMN PRODUCT MATRIX (FEATURED, LATEST, BEST REVIEWED, ON SALE)
@@ -524,7 +512,7 @@ export default async function HomePage() {
                 </div>
 
                 <div className="space-y-2">
-                  {col.items.map((prod, prodIdx) => (
+                  {col.items.map((prod: any, prodIdx: number) => (
                     <Link
                       key={prodIdx}
                       href={`/products/${prod.slug}`}
@@ -556,41 +544,7 @@ export default async function HomePage() {
       </section>
 
       {/* =========================================================================
-          7. CUSTOMERS REVIEWS (Extra-Light Testimonial Quotes with Interactive Carousel)
-         ========================================================================= */}
-      <section className="py-14 bg-white border-t border-slate-100">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
-          <ReviewsCarousel>
-            {reviews.map((rev) => (
-              <div
-                key={rev.id}
-                className="bg-white border border-[#EBEBEB] rounded p-6 flex flex-col justify-between min-w-[280px] md:min-w-0 flex-shrink-0 md:flex-shrink"
-              >
-                <div>
-                  <p className="text-xs font-extralight text-slate-500 leading-relaxed italic mb-4">
-                    &ldquo;{rev.comment}&rdquo;
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                  <div>
-                    <h4 className="text-xs font-normal text-slate-700">{rev.name}</h4>
-                    <span className="text-[10px] font-extralight text-slate-400">{rev.location}</span>
-                  </div>
-                  <div className="flex items-center gap-0.5 text-amber-400">
-                    {[...Array(rev.rating)].map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-current" />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </ReviewsCarousel>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          8. LATEST POSTS (Hatched Header & Extra-Light Snippet Text)
+          7. LATEST POSTS (Hatched Header & Extra-Light Snippet Text)
          ========================================================================= */}
       <section className="py-14 bg-white border-t border-slate-100">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6">

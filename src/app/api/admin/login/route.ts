@@ -24,6 +24,7 @@ export async function POST(req: Request) {
     const isMasterAdminEmail =
       cleanEmail === "admin@guaranteedtech.ng" ||
       cleanEmail === "admin@guaranteedtech.org" ||
+      cleanEmail === "support@guaranteedtech.org" ||
       cleanEmail === "guaranteedtech17@gmail.com" ||
       cleanEmail === "guarateedtech17@gmail.com" ||
       cleanEmail === "admin" ||

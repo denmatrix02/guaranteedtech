@@ -302,23 +302,23 @@ export function ProductDetailClient({ product }: { product: any }) {
           </div>
 
           {/* Delivery & Warranty Guarantees Banner */}
-          <div className="grid grid-cols-3 gap-3 pt-6 border-t border-slate-100 text-[11px] font-extralight text-slate-500">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-6 border-t border-slate-100 text-[11px] font-extralight text-slate-500">
             <div className="flex items-center gap-2">
-              <Truck className="w-3.5 h-3.5 text-blue-500 flex-shrink-0 stroke-[1.5]" />
-              <span>GIG Logistics Nationwide</span>
+              <Truck className="w-3.5 h-3.5 text-blue-600 flex-shrink-0 stroke-[1.5]" />
+              <span>GIG Pickup: Pay on Collection</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Truck className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 stroke-[1.5]" />
+              <span>Home Delivery: Pay Upfront</span>
             </div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-3.5 h-3.5 text-[#FFB200] flex-shrink-0 stroke-[1.5]" />
               <span>
                 {product.warrantyDetails ||
                   (product.warrantyMonths && product.warrantyMonths > 0
-                    ? `${product.warrantyMonths} Months Warranty Included`
-                    : "GTC Quality Guarantee")}
+                    ? `${product.warrantyMonths} Months Warranty`
+                    : "GTC Certified Warranty")}
               </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <RotateCcw className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 stroke-[1.5]" />
-              <span>7-Day Return Guarantee</span>
             </div>
           </div>
         </div>

@@ -25,6 +25,7 @@ export default function CheckoutPage() {
   const [deliveryCity, setDeliveryCity] = useState("Ikeja");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [deliveryInstructions, setDeliveryInstructions] = useState("");
+  const [deliveryType, setDeliveryType] = useState<"GIG_PICKUP" | "DOORSTEP_DELIVERY">("GIG_PICKUP");
   const [paymentMethod, setPaymentMethod] = useState("CASH_ON_DELIVERY");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -57,7 +58,8 @@ export default function CheckoutPage() {
           deliveryCity,
           deliveryAddress,
           deliveryInstructions,
-          paymentMethod,
+          deliveryType,
+          paymentMethod: deliveryType === "GIG_PICKUP" ? "CASH_ON_DELIVERY" : "BANK_TRANSFER",
           items,
         }),
       });
@@ -170,16 +172,102 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            {/* 2. Delivery Address */}
-            <div className="bg-white rounded border border-[#EBEBEB] p-6 sm:p-8 space-y-4">
+            {/* 2. Delivery Option & Destination */}
+            <div className="bg-white rounded border border-[#EBEBEB] p-6 sm:p-8 space-y-5">
               <h2 className="text-xs font-normal uppercase tracking-[0.16em] text-slate-800 pb-3 border-b border-slate-100 flex items-center justify-between">
-                <span>2. Delivery Address (GIG Logistics)</span>
+                <span>2. Delivery Mode &amp; Destination (GIG Logistics)</span>
                 <span className="text-[11px] font-light text-blue-600 flex items-center gap-1">
-                  <Truck className="w-3 h-3 stroke-[1.5]" /> Nationwide Shipping
+                  <Truck className="w-3 h-3 stroke-[1.5]" /> Nationwide Logistics
                 </span>
               </h2>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Delivery Method Selector (CRITICAL BUSINESS RULE) */}
+              <div className="space-y-3">
+                <label className="block text-xs font-medium text-slate-700">
+                  Select Delivery Mode *
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Option 1: GIG Pickup Centre */}
+                  <label
+                    onClick={() => {
+                      setDeliveryType("GIG_PICKUP");
+                      setPaymentMethod("CASH_ON_DELIVERY");
+                    }}
+                    className={`p-4 rounded-lg border-2 cursor-pointer transition-all flex flex-col justify-between ${
+                      deliveryType === "GIG_PICKUP"
+                        ? "border-emerald-500 bg-emerald-50/40"
+                        : "border-slate-200 hover:border-slate-300 bg-white"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="radio"
+                        name="deliveryType"
+                        checked={deliveryType === "GIG_PICKUP"}
+                        onChange={() => {
+                          setDeliveryType("GIG_PICKUP");
+                          setPaymentMethod("CASH_ON_DELIVERY");
+                        }}
+                        className="mt-1 text-emerald-600 focus:ring-emerald-500"
+                      />
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-normal text-xs text-slate-900">
+                            GIG Pickup Centre
+                          </span>
+                          <span className="text-[9px] font-medium bg-emerald-600 text-white px-2 py-0.5 rounded">
+                            PAY ON COLLECTION
+                          </span>
+                        </div>
+                        <p className="text-[11px] font-light text-slate-500 mt-1 leading-relaxed">
+                          Collect &amp; inspect at nearest GIG station. Pay via Cash, POS or Transfer on collection.
+                        </p>
+                      </div>
+                    </div>
+                  </label>
+
+                  {/* Option 2: Home / Doorstep Delivery */}
+                  <label
+                    onClick={() => {
+                      setDeliveryType("DOORSTEP_DELIVERY");
+                      setPaymentMethod("BANK_TRANSFER");
+                    }}
+                    className={`p-4 rounded-lg border-2 cursor-pointer transition-all flex flex-col justify-between ${
+                      deliveryType === "DOORSTEP_DELIVERY"
+                        ? "border-amber-500 bg-amber-50/40"
+                        : "border-slate-200 hover:border-slate-300 bg-white"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="radio"
+                        name="deliveryType"
+                        checked={deliveryType === "DOORSTEP_DELIVERY"}
+                        onChange={() => {
+                          setDeliveryType("DOORSTEP_DELIVERY");
+                          setPaymentMethod("BANK_TRANSFER");
+                        }}
+                        className="mt-1 text-amber-600 focus:ring-amber-500"
+                      />
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-normal text-xs text-slate-900">
+                            Home / Office Delivery
+                          </span>
+                          <span className="text-[9px] font-medium bg-amber-600 text-white px-2 py-0.5 rounded">
+                            UPFRONT PAYMENT
+                          </span>
+                        </div>
+                        <p className="text-[11px] font-light text-slate-500 mt-1 leading-relaxed">
+                          Direct dispatch to your doorstep. Requires upfront payment before dispatch.
+                        </p>
+                      </div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div>
                   <label className="block text-xs font-light text-slate-600 mb-1">
                     Destination State *
@@ -213,14 +301,20 @@ export default function CheckoutPage() {
 
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-light text-slate-600 mb-1">
-                    Street Address &amp; House Number *
+                    {deliveryType === "GIG_PICKUP"
+                      ? "Preferred GIG Pickup Station / Station Landmark *"
+                      : "Street Address & House Number (Doorstep Delivery) *"}
                   </label>
                   <input
                     type="text"
                     required
                     value={deliveryAddress}
                     onChange={(e) => setDeliveryAddress(e.target.value)}
-                    placeholder="e.g. 14 Otigba Street, Opposite Tech Plaza"
+                    placeholder={
+                      deliveryType === "GIG_PICKUP"
+                        ? "e.g. GIG Logistics Office, 14 Airport Road or Central Station"
+                        : "e.g. 14 Otigba Street, Opposite Tech Plaza"
+                    }
                     className="w-full p-2.5 bg-white border border-[#EBEBEB] rounded text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
                   />
                 </div>
@@ -243,47 +337,89 @@ export default function CheckoutPage() {
             {/* 3. Payment Method */}
             <div className="bg-white rounded border border-[#EBEBEB] p-6 sm:p-8 space-y-4">
               <h2 className="text-xs font-normal uppercase tracking-[0.16em] text-slate-800 pb-3 border-b border-slate-100 flex items-center justify-between">
-                <span>3. Payment Method</span>
-                <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded font-light border border-emerald-200">
-                  Exclusive Option: Payment on Delivery
+                <span>3. Payment Terms</span>
+                <span className={`text-[10px] px-2.5 py-0.5 rounded font-light border ${
+                  deliveryType === "GIG_PICKUP"
+                    ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                    : "text-amber-800 bg-amber-50 border-amber-200"
+                }`}>
+                  {deliveryType === "GIG_PICKUP" ? "Option: Pay on Collection" : "Option: Upfront Payment"}
                 </span>
               </h2>
 
-              <div className="p-4 sm:p-5 rounded-lg border-2 border-emerald-500 bg-emerald-50/30 space-y-3.5">
-                <div className="flex items-start gap-3.5">
-                  <div className="p-2.5 rounded-md bg-emerald-100/80 border border-emerald-200 text-emerald-800 flex-shrink-0">
-                    <Truck className="w-5 h-5 stroke-[1.5]" />
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-normal text-sm text-slate-900">
-                        Payment on Delivery (Cash, POS or Mobile Transfer Upon Receipt)
-                      </h4>
-                      <span className="text-[10px] font-light bg-emerald-600 text-white px-2 py-0.5 rounded-full">
-                        Active
-                      </span>
+              {deliveryType === "GIG_PICKUP" ? (
+                <div className="p-4 sm:p-5 rounded-lg border-2 border-emerald-500 bg-emerald-50/30 space-y-3.5">
+                  <div className="flex items-start gap-3.5">
+                    <div className="p-2.5 rounded-md bg-emerald-100/80 border border-emerald-200 text-emerald-800 flex-shrink-0">
+                      <Truck className="w-5 h-5 stroke-[1.5]" />
                     </div>
-                    <p className="text-xs font-light text-slate-600 leading-relaxed">
-                      Zero advance payment required. Inspect and verify your certified computing hardware with our delivery courier before making payment.
-                    </p>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-normal text-sm text-slate-900">
+                          Pay on Collection at GIG Station (Cash, POS or Mobile Transfer)
+                        </h4>
+                        <span className="text-[10px] font-light bg-emerald-600 text-white px-2 py-0.5 rounded-full">
+                          Active
+                        </span>
+                      </div>
+                      <p className="text-xs font-light text-slate-600 leading-relaxed">
+                        Zero advance payment required for GIG Station collection. Inspect and verify your certified computing hardware at the GIG Pickup Centre before making payment.
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="pt-3 border-t border-emerald-100 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] font-light text-slate-600">
-                  <div className="flex items-center gap-2 bg-white/90 p-2.5 rounded border border-emerald-100">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 stroke-[1.5]" />
-                    <span>Inspect hardware before paying</span>
-                  </div>
-                  <div className="flex items-center gap-2 bg-white/90 p-2.5 rounded border border-emerald-100">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 stroke-[1.5]" />
-                    <span>Cash, POS Card or Mobile Transfer</span>
-                  </div>
-                  <div className="flex items-center gap-2 bg-white/90 p-2.5 rounded border border-emerald-100">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 stroke-[1.5]" />
-                    <span>Nationwide dispatch from Aba hubs</span>
+                  <div className="pt-3 border-t border-emerald-100 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] font-light text-slate-600">
+                    <div className="flex items-center gap-2 bg-white/90 p-2.5 rounded border border-emerald-100">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 stroke-[1.5]" />
+                      <span>Inspect hardware before paying</span>
+                    </div>
+                    <div className="flex items-center gap-2 bg-white/90 p-2.5 rounded border border-emerald-100">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 stroke-[1.5]" />
+                      <span>Cash, POS Card or Mobile Transfer</span>
+                    </div>
+                    <div className="flex items-center gap-2 bg-white/90 p-2.5 rounded border border-emerald-100">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 stroke-[1.5]" />
+                      <span>Nationwide dispatch from Aba hubs</span>
+                    </div>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <div className="p-4 sm:p-5 rounded-lg border-2 border-amber-500 bg-amber-50/30 space-y-3.5">
+                  <div className="flex items-start gap-3.5">
+                    <div className="p-2.5 rounded-md bg-amber-100/80 border border-amber-200 text-amber-800 flex-shrink-0">
+                      <ShieldCheck className="w-5 h-5 stroke-[1.5]" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-normal text-sm text-slate-900">
+                          Direct Bank Transfer / Upfront Payment (Doorstep Dispatch)
+                        </h4>
+                        <span className="text-[10px] font-light bg-amber-600 text-white px-2 py-0.5 rounded-full">
+                          Required for Home Delivery
+                        </span>
+                      </div>
+                      <p className="text-xs font-light text-slate-600 leading-relaxed">
+                        For security and courier dispatch, doorstep home/office delivery requires payment confirmation before dispatch. You will receive official GuaranteedTech company banking details on the order confirmation screen.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-amber-100 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] font-light text-slate-600">
+                    <div className="flex items-center gap-2 bg-white/90 p-2.5 rounded border border-amber-100">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 stroke-[1.5]" />
+                      <span>Direct to your doorstep</span>
+                    </div>
+                    <div className="flex items-center gap-2 bg-white/90 p-2.5 rounded border border-amber-100">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 stroke-[1.5]" />
+                      <span>Official GTBank / Moniepoint invoice</span>
+                    </div>
+                    <div className="flex items-center gap-2 bg-white/90 p-2.5 rounded border border-amber-100">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 stroke-[1.5]" />
+                      <span>Instant dispatch upon verification</span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -313,32 +449,50 @@ export default function CheckoutPage() {
                 <span className="font-normal text-slate-800">{formatNaira(subtotal)}</span>
               </div>
               <div className="flex justify-between text-slate-600">
-                <span className="font-light">GIG Logistics Delivery:</span>
+                <span className="font-light">
+                  {deliveryType === "GIG_PICKUP" ? "GIG Station Delivery:" : "Doorstep Express Delivery:"}
+                </span>
                 <span className="font-normal text-slate-800">
                   {estimatedDelivery === 0 ? "FREE" : formatNaira(estimatedDelivery)}
                 </span>
               </div>
               <div className="pt-3 border-t border-slate-100 flex justify-between text-sm">
-                <span className="font-light text-slate-800">Total Due on Delivery:</span>
+                <span className="font-light text-slate-800">
+                  {deliveryType === "GIG_PICKUP" ? "Total Due on Collection:" : "Total Upfront Payable:"}
+                </span>
                 <span className="font-normal text-lg text-[#FFB200]">{formatNaira(grandTotal)}</span>
               </div>
             </div>
 
-            <div className="p-3 rounded bg-emerald-50/70 border border-emerald-200 text-emerald-950 text-xs font-light flex items-start gap-2 leading-relaxed">
-              <ShieldCheck className="w-4 h-4 text-emerald-700 flex-shrink-0 mt-0.5 stroke-[1.5]" />
+            <div className={`p-3 rounded border text-xs font-light flex items-start gap-2 leading-relaxed ${
+              deliveryType === "GIG_PICKUP"
+                ? "bg-emerald-50/70 border-emerald-200 text-emerald-950"
+                : "bg-amber-50/70 border-amber-200 text-amber-950"
+            }`}>
+              <ShieldCheck className={`w-4 h-4 flex-shrink-0 mt-0.5 stroke-[1.5] ${
+                deliveryType === "GIG_PICKUP" ? "text-emerald-700" : "text-amber-700"
+              }`} />
               <div>
-                <strong className="font-normal block text-emerald-900">Payment on Delivery</strong>
-                Pay only when your package is delivered and inspected.
+                <strong className="font-normal block">
+                  {deliveryType === "GIG_PICKUP" ? "Payment on Collection" : "Upfront Payment Before Dispatch"}
+                </strong>
+                {deliveryType === "GIG_PICKUP"
+                  ? "Pay only when your package arrives at the GIG Logistics Station."
+                  : "Dispatch will be initiated immediately upon transfer confirmation."}
               </div>
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3.5 bg-[#FFB200] hover:bg-[#FFA500] text-white font-light text-xs uppercase tracking-wider rounded transition-colors shadow-xs flex items-center justify-center gap-2"
+              className="w-full py-3.5 bg-[#FFB200] hover:bg-[#FFA500] text-white font-light text-xs uppercase tracking-wider rounded transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer"
             >
               <Lock className="w-3.5 h-3.5" />
-              {isSubmitting ? "Placing Order..." : `Confirm Order (Pay on Delivery)`}
+              {isSubmitting
+                ? "Placing Order..."
+                : deliveryType === "GIG_PICKUP"
+                ? "Confirm Order (Pay on Collection)"
+                : "Confirm Order & Get Transfer Details"}
             </button>
 
             <div className="text-[10px] font-extralight text-slate-400 text-center leading-relaxed">

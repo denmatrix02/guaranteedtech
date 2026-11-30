@@ -121,23 +121,48 @@ export default async function OrderConfirmationPage({ params }: OrderPageProps) 
           </div>
         )}
 
-        {/* Payment on Delivery Instructions */}
-        <div className="bg-emerald-50/60 rounded border border-emerald-200 p-6 sm:p-8 space-y-3.5">
-          <div className="flex items-center gap-2 text-emerald-900">
-            <Truck className="w-4 h-4 text-emerald-700 stroke-[1.5]" />
-            <h3 className="font-normal text-xs uppercase tracking-wider">
-              Payment on Delivery (Cash, POS or Mobile Transfer Upon Receipt)
-            </h3>
+        {/* Payment & Delivery Terms Card */}
+        {order.paymentMethod === "BANK_TRANSFER" ? (
+          <div className="bg-amber-50/70 rounded border border-amber-200 p-6 sm:p-8 space-y-3.5">
+            <div className="flex items-center gap-2 text-amber-900">
+              <ShieldCheck className="w-4 h-4 text-amber-700 stroke-[1.5]" />
+              <h3 className="font-normal text-xs uppercase tracking-wider">
+                Home / Office Doorstep Delivery &bull; Upfront Payment Required
+              </h3>
+            </div>
+            <p className="text-xs font-extralight text-amber-950 leading-relaxed">
+              Your order is queued for doorstep delivery. As per our store policy, home deliveries require upfront payment before dispatch from our warehouse. Please transfer <strong className="font-normal text-slate-900">{formatNaira(order.totalAmount)}</strong> to our official corporate account below:
+            </p>
+            <div className="p-4 bg-white/90 rounded border border-amber-200 text-xs space-y-1 text-slate-700">
+              <div><strong className="text-slate-900">Account Name:</strong> Guaranteed Technologies Ltd</div>
+              <div><strong className="text-slate-900">Bank:</strong> Guaranty Trust Bank (GTBank)</div>
+              <div><strong className="text-slate-900">Account Number:</strong> 0123456789</div>
+              <div className="text-[11px] text-amber-700 pt-1 font-light">
+                Reference / Narration: Order {order.orderNumber}
+              </div>
+            </div>
+            <p className="text-[11px] font-light text-amber-900">
+              Send your payment receipt to WhatsApp (+234 806 715 0130) for instant verification and same-day dispatch.
+            </p>
           </div>
-          <p className="text-xs font-extralight text-emerald-950 leading-relaxed">
-            Your order has been booked with <strong className="font-normal text-emerald-900">Payment on Delivery</strong>. No upfront payment is required. You will only pay <strong className="font-normal text-slate-900">{formatNaira(order.totalAmount)}</strong> directly to the delivery courier after you inspect and verify your package.
-          </p>
-          <div className="pt-2 text-[11px] font-light text-emerald-800 flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span>&bull; Verified GIG Logistics Delivery</span>
-            <span>&bull; Free Hardware Inspection Before Payment</span>
-            <span>&bull; Official GTC Warranty Protection</span>
+        ) : (
+          <div className="bg-emerald-50/60 rounded border border-emerald-200 p-6 sm:p-8 space-y-3.5">
+            <div className="flex items-center gap-2 text-emerald-900">
+              <Truck className="w-4 h-4 text-emerald-700 stroke-[1.5]" />
+              <h3 className="font-normal text-xs uppercase tracking-wider">
+                GIG Pickup Centre &bull; Payment on Collection
+              </h3>
+            </div>
+            <p className="text-xs font-extralight text-emerald-950 leading-relaxed">
+              Your order has been booked for <strong className="font-normal text-emerald-900">Payment on Collection</strong> at the designated GIG Logistics Station. Zero upfront payment is required. You will only pay <strong className="font-normal text-slate-900">{formatNaira(order.totalAmount)}</strong> via Cash, POS, or Mobile Transfer at the station counter after inspecting and testing your hardware.
+            </p>
+            <div className="pt-2 text-[11px] font-light text-emerald-800 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span>&bull; Verified GIG Logistics Station Collection</span>
+              <span>&bull; Inspect &amp; Test Hardware Before Payment</span>
+              <span>&bull; Official GTC Warranty Protection</span>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Order Details & Receipt */}
         <div className="bg-white rounded border border-[#EBEBEB] p-6 sm:p-8 space-y-6">

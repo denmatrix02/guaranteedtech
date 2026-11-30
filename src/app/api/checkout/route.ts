@@ -84,6 +84,9 @@ export async function POST(request: Request) {
     const deliveryFee = computedSubtotal >= 1000000 ? 0 : 5000;
     const totalAmount = computedSubtotal + deliveryFee;
 
+    const chosenDeliveryType = body.deliveryType || (paymentMethod === "BANK_TRANSFER" ? "DOORSTEP_DELIVERY" : "GIG_PICKUP");
+    const chosenPaymentMethod = chosenDeliveryType === "GIG_PICKUP" ? "CASH_ON_DELIVERY" : "BANK_TRANSFER";
+
     // Generate unique order number: GT-YYYY-RANDOM
     const orderNumber = `GT-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
 
@@ -99,11 +102,11 @@ export async function POST(request: Request) {
           deliveryState,
           deliveryCity,
           deliveryAddress,
-          deliveryInstructions,
+          deliveryInstructions: `${chosenDeliveryType === "GIG_PICKUP" ? "[GIG Station: Pay on Collection]" : "[Home Delivery: Upfront Payment Required]"} ${deliveryInstructions || ""}`.trim(),
           channel: "WEBSITE",
           status: "PROCESSING",
           paymentStatus: "UNPAID",
-          paymentMethod: "CASH_ON_DELIVERY",
+          paymentMethod: chosenPaymentMethod,
           subtotal: computedSubtotal,
           deliveryFee,
           totalAmount,
@@ -115,8 +118,10 @@ export async function POST(request: Request) {
               carrier: "GIG_LOGISTICS",
               trackingNumber: `GIG-GT-${Math.floor(10000000 + Math.random() * 90000000)}`,
               status: "BOOKED",
-              statusDescription: "Shipment manifest created, awaiting warehouse pickup",
-              codAmount: totalAmount,
+              statusDescription: chosenDeliveryType === "GIG_PICKUP"
+                ? "GIG Station pickup manifest created - pay on collection"
+                : "Doorstep delivery order logged - awaiting payment verification",
+              codAmount: chosenPaymentMethod === "CASH_ON_DELIVERY" ? totalAmount : 0,
             },
           },
         },

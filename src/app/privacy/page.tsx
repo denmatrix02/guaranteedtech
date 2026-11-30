@@ -48,7 +48,7 @@ export default function PrivacyPage() {
           <section className="space-y-2">
             <h2 className="text-base font-normal text-slate-800">4. Contact &amp; Enquiries</h2>
             <p>
-              If you have any questions regarding your data or wish to update your records, please contact our support team at <strong className="font-mono text-slate-800">guarateedtech17@gmail.com</strong> or WhatsApp <strong className="font-mono text-slate-800">+234 806 715 0130</strong>.
+              If you have any questions regarding your data or wish to update your records, please contact our support team at <strong className="font-mono text-slate-800">support@guaranteedtech.org</strong> or WhatsApp <strong className="font-mono text-slate-800">+234 806 715 0130</strong>.
             </p>
           </section>
         </div>

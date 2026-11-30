@@ -80,7 +80,7 @@ export function Navbar() {
 
             {/* Col 3: Delivery Promise */}
             <div className="text-right font-extralight text-slate-500 md:pl-6 hidden md:block">
-              2-3 business days delivery &amp; free returns
+              Nationwide Logistics &bull; GIG Station Collection &amp; Home Delivery
             </div>
           </div>
         </div>
