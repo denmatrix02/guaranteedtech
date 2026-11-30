@@ -17,7 +17,7 @@ export function SettingsClient({ initialSettings }: { initialSettings: Record<st
   const [supportEmail, setSupportEmail] = useState(gen.supportEmail || "support@guaranteedtech.org");
   const [defaultDeliveryFee, setDefaultDeliveryFee] = useState(String(gen.defaultDeliveryFee || 4500));
   const [freeDeliveryThreshold, setFreeDeliveryThreshold] = useState(String(gen.freeDeliveryThreshold || 500000));
-  const [announcementText, setAnnouncementText] = useState(gen.announcementText || "⚡ NATIONWIDE DELIVERY VIA GIG LOGISTICS • GIG PICKUP: PAY ON COLLECTION • HOME DELIVERY: INSTANT PAYMENT");
+  const [announcementText, setAnnouncementText] = useState(gen.announcementText || "⚡ NATIONWIDE DELIVERY VIA GIG LOGISTICS • PAY ON DELIVERY: GIG PICKUP CENTRE • HOME DELIVERY: INSTANT PAYMENT");
   const [announcementLink, setAnnouncementLink] = useState(gen.announcementLink || "/shop");
   const [announcementEnabled, setAnnouncementEnabled] = useState(gen.announcementEnabled !== undefined ? gen.announcementEnabled : true);
 

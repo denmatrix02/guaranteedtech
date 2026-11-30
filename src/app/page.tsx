@@ -412,12 +412,12 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {/* Feature 4: GIG PICKUP CENTRE — PAY ON DELIVERY */}
+            {/* Feature 4: PAY ON DELIVERY — GIG PICKUP CENTRE */}
             <div className="flex items-start gap-3.5">
               <CheckCircle2 className="w-5 h-5 text-[#FFB200] flex-shrink-0 stroke-[1.5] mt-0.5" />
               <div>
                 <h4 className="font-normal text-xs uppercase tracking-[0.14em] text-slate-800">
-                  GIG PICKUP CENTRE — PAY ON DELIVERY
+                  PAY ON DELIVERY — GIG PICKUP CENTRE
                 </h4>
                 <p className="text-[11px] font-extralight text-slate-500 mt-1 leading-snug">
                   Customers choosing delivery to an eligible GIG Logistics pickup centre can pay when collecting their order.
