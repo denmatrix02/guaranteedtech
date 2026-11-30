@@ -227,6 +227,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         success: true,
         draftId: updated.id,
+        draft: { id: updated.id, name: updated.name },
         savedAt: new Date().toISOString(),
       });
     }
@@ -311,6 +312,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       draftId: newDraft.id,
+      draft: { id: newDraft.id, name: newDraft.name },
       savedAt: new Date().toISOString(),
     });
   } catch (err: any) {

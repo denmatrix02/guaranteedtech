@@ -33,6 +33,8 @@ import {
   Cloud,
   CloudOff,
   RotateCcw,
+  FileText,
+  CheckCircle2,
 } from "lucide-react";
 
 interface ProductFormClientProps {
@@ -170,6 +172,8 @@ export function ProductFormClient({
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [hasPendingDraft, setHasPendingDraft] = useState<boolean>(false);
   const [pendingDraftData, setPendingDraftData] = useState<any>(null);
+  const [isSavingDraftManual, setIsSavingDraftManual] = useState<boolean>(false);
+  const [draftToastMessage, setDraftToastMessage] = useState<string | null>(null);
   const isFirstRender = useRef(true);
 
   // Check for pending draft on mount if !isEdit
@@ -178,14 +182,67 @@ export function ProductFormClient({
       fetch("/api/admin/products/draft")
         .then((res) => res.json())
         .then((data) => {
-          if (data?.draft && data.draft.name) {
+          if (data?.draft && (data.draft.name || data.draft.sku)) {
             setPendingDraftData(data.draft);
             setHasPendingDraft(true);
+          } else if (typeof window !== "undefined") {
+            const local = localStorage.getItem("gtc_product_draft_cache");
+            if (local) {
+              try {
+                const parsed = JSON.parse(local);
+                if (parsed?.name || parsed?.basePrice) {
+                  setPendingDraftData(parsed);
+                  setHasPendingDraft(true);
+                }
+              } catch {}
+            }
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (typeof window !== "undefined") {
+            const local = localStorage.getItem("gtc_product_draft_cache");
+            if (local) {
+              try {
+                const parsed = JSON.parse(local);
+                if (parsed?.name || parsed?.basePrice) {
+                  setPendingDraftData(parsed);
+                  setHasPendingDraft(true);
+                }
+              } catch {}
+            }
+          }
+        });
     }
   }, [isEdit]);
+
+  // Synchronise offline draft when browser connectivity returns
+  React.useEffect(() => {
+    const handleOnline = () => {
+      if (typeof window === "undefined") return;
+      const cached = localStorage.getItem("gtc_product_draft_cache");
+      if (cached) {
+        try {
+          const payload = JSON.parse(cached);
+          fetch("/api/admin/products/draft", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          })
+            .then((r) => r.json())
+            .then((d) => {
+              const sid = d?.draft?.id || d?.draftId;
+              if (sid) {
+                setDraftId(sid);
+                setSaveStatus("saved");
+              }
+            })
+            .catch(() => {});
+        } catch {}
+      }
+    };
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, []);
 
   // Debounced cloud autosave (800ms)
   React.useEffect(() => {
@@ -240,6 +297,13 @@ export function ProductFormClient({
           focusKeywords,
         };
 
+        // Cache in browser storage for instant offline recovery
+        if (typeof window !== "undefined") {
+          try {
+            localStorage.setItem("gtc_product_draft_cache", JSON.stringify(payload));
+          } catch {}
+        }
+
         const res = await fetch("/api/admin/products/draft", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -248,8 +312,9 @@ export function ProductFormClient({
 
         if (res.ok) {
           const data = await res.json();
-          if (data?.draft?.id) {
-            setDraftId(data.draft.id);
+          const savedId = data?.draft?.id || data?.draftId;
+          if (savedId) {
+            setDraftId(savedId);
           }
           setSaveStatus("saved");
           const now = new Date();
@@ -308,7 +373,7 @@ export function ProductFormClient({
   const handleRestoreDraft = () => {
     if (!pendingDraftData) return;
     const d = pendingDraftData;
-    setDraftId(d.id);
+    if (d.id) setDraftId(d.id);
     if (d.name) setName(d.name);
     if (d.subtitle) setSubtitle(d.subtitle);
     if (d.slug) setSlug(d.slug);
@@ -321,10 +386,22 @@ export function ProductFormClient({
     if (d.conditionDetails) setConditionDetails(d.conditionDetails);
     if (d.shortDescription) setShortDescription(d.shortDescription);
     if (d.fullDescription) setFullDescription(d.fullDescription);
+    if (d.intendedUsage) {
+      setIntendedUsage(Array.isArray(d.intendedUsage) ? d.intendedUsage : typeof d.intendedUsage === "string" ? d.intendedUsage.split(",") : []);
+    }
     if (d.basePrice) setBasePrice(String(d.basePrice));
     if (d.comparePrice) setComparePrice(String(d.comparePrice));
     if (d.costPrice) setCostPrice(String(d.costPrice));
     if (d.stockQuantity) setStockQuantity(String(d.stockQuantity));
+    if (d.lowStockThreshold) setLowStockThreshold(String(d.lowStockThreshold));
+    if (d.warrantyMonths) setWarrantyMonths(String(d.warrantyMonths));
+    if (d.warrantyProvider) setWarrantyProvider(d.warrantyProvider);
+    if (d.warrantyType) setWarrantyType(d.warrantyType);
+    if (d.warrantyDetails) setWarrantyDetails(d.warrantyDetails);
+    if (d.warrantyTerms) setWarrantyTerms(d.warrantyTerms);
+    if (d.seoTitle) setSeoTitle(d.seoTitle);
+    if (d.seoDescription) setSeoDescription(d.seoDescription);
+    if (d.focusKeywords) setFocusKeywords(d.focusKeywords);
     if (d.images && d.images.length > 0) setImages(d.images);
     if (d.specifications && d.specifications.length > 0) {
       setSpecifications(
@@ -342,8 +419,93 @@ export function ProductFormClient({
     if (pendingDraftData?.id) {
       await fetch(`/api/admin/products/draft?id=${pendingDraftData.id}`, { method: "DELETE" }).catch(() => {});
     }
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.removeItem("gtc_product_draft_cache");
+      } catch {}
+    }
     setHasPendingDraft(false);
     setPendingDraftData(null);
+  };
+
+  const handleSaveAsDraft = async () => {
+    try {
+      setIsSavingDraftManual(true);
+      setSaveStatus("saving");
+
+      const payload = {
+        id: draftId,
+        name: name.trim() || "Untitled Product Draft",
+        subtitle,
+        slug: slug || (name.trim() ? name.toLowerCase().replace(/[^a-z0-9]+/g, "-") : `draft-${Date.now()}`),
+        sku: sku || `DRAFT-${Date.now().toString(36).toUpperCase()}`,
+        brandId,
+        categoryId,
+        series,
+        modelNumber,
+        condition,
+        conditionDetails,
+        shortDescription,
+        fullDescription,
+        intendedUsage: Array.isArray(intendedUsage) ? intendedUsage.join(",") : intendedUsage,
+        basePrice: parseFloat(basePrice) || 0,
+        comparePrice: comparePrice ? parseFloat(comparePrice) : null,
+        costPrice: costPrice ? parseFloat(costPrice) : null,
+        stockQuantity: parseInt(stockQuantity, 10) || 0,
+        lowStockThreshold: parseInt(lowStockThreshold, 10) || 3,
+        availabilityStatus: "DRAFT",
+        images,
+        specifications: specifications.filter((s) => s.name.trim().length > 0),
+        warrantyMonths: parseInt(warrantyMonths, 10) || 3,
+        warrantyProvider,
+        warrantyType,
+        warrantyDetails,
+        warrantyTerms,
+        isPublished: false,
+        isFeatured,
+        isBestSeller,
+        isNewArrival,
+        onSale,
+        bestReviewed,
+        isSpecialOffer,
+        discountPercent: promoDiscountPercent,
+        seoTitle,
+        seoDescription,
+        focusKeywords,
+      };
+
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("gtc_product_draft_cache", JSON.stringify(payload));
+        } catch {}
+      }
+
+      const res = await fetch("/api/admin/products/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const savedId = data?.draft?.id || data?.draftId;
+        if (savedId) {
+          setDraftId(savedId);
+        }
+        setSaveStatus("saved");
+        const now = new Date();
+        setLastSavedAt(now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+        setDraftToastMessage("Product draft saved successfully! It remains in your catalog as a draft and is hidden from customers.");
+        setTimeout(() => setDraftToastMessage(null), 6000);
+      } else {
+        throw new Error(data.error || "Failed to save draft");
+      }
+    } catch (err: any) {
+      setSaveStatus("error");
+      setErrorMessage(err.message || "Failed to save draft.");
+    } finally {
+      setIsSavingDraftManual(false);
+    }
   };
 
   // Condition preset handler
@@ -729,6 +891,11 @@ export function ProductFormClient({
       if (draftId && !isEdit) {
         fetch(`/api/admin/products/draft?id=${draftId}`, { method: "DELETE" }).catch(() => {});
       }
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.removeItem("gtc_product_draft_cache");
+        } catch {}
+      }
 
       router.push("/admin/products");
       router.refresh();
@@ -798,6 +965,12 @@ export function ProductFormClient({
                 <span>Autosave ready</span>
               </span>
             )}
+            {saveStatus === "error" && (
+              <span className="flex items-center gap-1.5 text-red-600 font-light text-[10px]">
+                <AlertCircle className="w-3 h-3 text-red-500" />
+                <span>Save failed</span>
+              </span>
+            )}
           </div>
 
           <Link
@@ -806,6 +979,18 @@ export function ProductFormClient({
           >
             Cancel
           </Link>
+
+          {/* Manual Save as Draft Button */}
+          <button
+            type="button"
+            onClick={handleSaveAsDraft}
+            disabled={isSavingDraftManual || isSubmitting}
+            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-normal text-xs uppercase tracking-[0.14em] rounded-full flex items-center gap-1.5 border border-slate-300 transition-colors cursor-pointer"
+          >
+            <FileText className="w-3.5 h-3.5 text-slate-500" />
+            {isSavingDraftManual ? "Saving Draft..." : "Save Draft"}
+          </button>
+
           <button
             type="submit"
             disabled={isSubmitting}
@@ -816,6 +1001,23 @@ export function ProductFormClient({
           </button>
         </div>
       </div>
+
+      {/* Manual Save Draft Toast Banner */}
+      {draftToastMessage && (
+        <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded text-xs flex items-center justify-between shadow-2xs">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+            <span>{draftToastMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDraftToastMessage(null)}
+            className="text-emerald-700 hover:text-emerald-900 font-bold ml-4 cursor-pointer"
+          >
+            &times;
+          </button>
+        </div>
+      )}
 
       {/* Unfinished Cloud Draft Notification Banner */}
       {hasPendingDraft && !isEdit && (

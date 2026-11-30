@@ -37,7 +37,7 @@ export default async function AdminProductsPage() {
             Hardware Catalog &amp; Products
           </h1>
           <p className="text-xs font-extralight text-slate-400 mt-1">
-            Complete inventory control for {products.length} systems across Aba showrooms, multi-branch stock, pricing &amp; specifications.
+            Complete inventory control for {products.length} systems ({products.filter((p: any) => p.isPublished).length} Live on Storefront &bull; {products.filter((p: any) => !p.isPublished).length} Drafts) across Aba showrooms, multi-branch stock, pricing &amp; specifications.
           </p>
         </div>
 
