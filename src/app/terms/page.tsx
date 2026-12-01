@@ -34,7 +34,7 @@ export default function TermsPage() {
           <section className="space-y-2">
             <h2 className="text-base font-normal text-slate-800">2. Delivery and Payment Terms</h2>
             <p>
-              For home delivery orders, customers must complete payment before their order is dispatched. Customers selecting pickup at an eligible GIG Logistics Centre can pay upon collecting and inspecting their hardware at the station counter.
+              The customer is only required to pay the delivery fee to GIG Logistics upfront, excluding the cost of the goods. Payment for the goods can be made after the customer has inspected and confirmed the items at the GIG Pickup centre.
             </p>
           </section>
 
