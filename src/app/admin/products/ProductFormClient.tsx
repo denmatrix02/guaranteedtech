@@ -244,7 +244,9 @@ export function ProductFormClient({
     return () => window.removeEventListener("online", handleOnline);
   }, []);
 
-  // Debounced cloud autosave (800ms)
+  const lastSavedPayloadRef = useRef<string>("");
+
+  // Instant local caching + Gentle idle Supabase sync (eliminates typing lag)
   React.useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
@@ -253,61 +255,67 @@ export function ProductFormClient({
 
     if (!name.trim() && !sku.trim()) return;
 
-    setSaveStatus("saving");
+    const payload = {
+      id: draftId,
+      name,
+      subtitle,
+      slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      sku: sku || `DRAFT-${Date.now().toString(36).toUpperCase()}`,
+      brandId,
+      categoryId,
+      series,
+      modelNumber,
+      condition,
+      conditionDetails,
+      shortDescription,
+      fullDescription,
+      intendedUsage: Array.isArray(intendedUsage) ? intendedUsage.join(",") : intendedUsage,
+      basePrice: parseFloat(basePrice) || 0,
+      comparePrice: comparePrice ? parseFloat(comparePrice) : null,
+      costPrice: costPrice ? parseFloat(costPrice) : null,
+      stockQuantity: parseInt(stockQuantity, 10) || 0,
+      lowStockThreshold: parseInt(lowStockThreshold, 10) || 3,
+      availabilityStatus: isEdit ? availabilityStatus : "DRAFT",
+      images,
+      specifications: specifications.filter((s) => s.name.trim().length > 0),
+      warrantyMonths: parseInt(warrantyMonths, 10) || 3,
+      warrantyProvider,
+      warrantyType,
+      warrantyDetails,
+      warrantyTerms,
+      isPublished: isEdit ? isPublished : false,
+      isFeatured,
+      isBestSeller,
+      isNewArrival,
+      onSale,
+      bestReviewed,
+      isSpecialOffer,
+      discountPercent: promoDiscountPercent,
+      seoTitle,
+      seoDescription,
+      focusKeywords,
+    };
+
+    const payloadStr = JSON.stringify(payload);
+
+    // 1. Instant 0ms browser cache: zero network latency, zero typing lag
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("gtc_product_draft_cache", payloadStr);
+      } catch {}
+    }
+
+    // Skip redundant network calls if data is unchanged
+    if (payloadStr === lastSavedPayloadRef.current) return;
+
+    // 2. Gentle 3-second idle timer: only syncs to Supabase when user pauses typing
     const timer = setTimeout(async () => {
       try {
-        const payload = {
-          id: draftId,
-          name,
-          subtitle,
-          slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-          sku: sku || `DRAFT-${Date.now().toString(36).toUpperCase()}`,
-          brandId,
-          categoryId,
-          series,
-          modelNumber,
-          condition,
-          conditionDetails,
-          shortDescription,
-          fullDescription,
-          intendedUsage: Array.isArray(intendedUsage) ? intendedUsage.join(",") : intendedUsage,
-          basePrice: parseFloat(basePrice) || 0,
-          comparePrice: comparePrice ? parseFloat(comparePrice) : null,
-          costPrice: costPrice ? parseFloat(costPrice) : null,
-          stockQuantity: parseInt(stockQuantity, 10) || 0,
-          lowStockThreshold: parseInt(lowStockThreshold, 10) || 3,
-          availabilityStatus: isEdit ? availabilityStatus : "DRAFT",
-          images,
-          specifications: specifications.filter((s) => s.name.trim().length > 0),
-          warrantyMonths: parseInt(warrantyMonths, 10) || 3,
-          warrantyProvider,
-          warrantyType,
-          warrantyDetails,
-          warrantyTerms,
-          isPublished: isEdit ? isPublished : false,
-          isFeatured,
-          isBestSeller,
-          isNewArrival,
-          onSale,
-          bestReviewed,
-          isSpecialOffer,
-          discountPercent: promoDiscountPercent,
-          seoTitle,
-          seoDescription,
-          focusKeywords,
-        };
-
-        // Cache in browser storage for instant offline recovery
-        if (typeof window !== "undefined") {
-          try {
-            localStorage.setItem("gtc_product_draft_cache", JSON.stringify(payload));
-          } catch {}
-        }
-
+        setSaveStatus("saving");
         const res = await fetch("/api/admin/products/draft", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: payloadStr,
         });
 
         if (res.ok) {
@@ -316,6 +324,7 @@ export function ProductFormClient({
           if (savedId) {
             setDraftId(savedId);
           }
+          lastSavedPayloadRef.current = payloadStr;
           setSaveStatus("saved");
           const now = new Date();
           setLastSavedAt(
@@ -327,7 +336,7 @@ export function ProductFormClient({
       } catch {
         setSaveStatus("offline");
       }
-    }, 800);
+    }, 3000);
 
     return () => clearTimeout(timer);
   }, [
@@ -492,6 +501,7 @@ export function ProductFormClient({
         if (savedId) {
           setDraftId(savedId);
         }
+        lastSavedPayloadRef.current = JSON.stringify(payload);
         setSaveStatus("saved");
         const now = new Date();
         setLastSavedAt(now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
