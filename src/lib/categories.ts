@@ -149,14 +149,18 @@ export const CATEGORY_ALIAS_MAP: Record<string, string> = {
   "towers": "desktops",
   "all-in-one": "desktops",
 
-  // A4 Printers
+  // A4 Printers / HP LaserJet Printers
   "a4-printers": "a4-printers",
   "a4-printer": "a4-printers",
   "printers": "a4-printers",
   "printer": "a4-printers",
   "printers-supplies": "a4-printers",
   "printing-supplies": "a4-printers",
-  "canon-printer": "a4-printers",
+
+  // Canon Smart-Tank Printers (kept strictly separate from HP LaserJet printers)
+  "canon-printer": "canon-printer",
+  "canon-printers": "canon-printer",
+  "canon-smart-tank-printers": "canon-printer",
 
   // Toners & Cartridges
   "toner": "toner",
@@ -221,13 +225,15 @@ export const CATEGORY_ALIAS_MAP: Record<string, string> = {
   "barcode-scanners": "pos-systems",
   "cash-drawers": "pos-systems",
 
+  // Storage & Components
+  "storage-components": "storage-components",
+  "storage": "storage-components",
+
   // Other Accessories
   "other-accessories": "other-accessories",
   "accessories": "other-accessories",
   "computer-accessories": "other-accessories",
   "equipment": "other-accessories",
-  "storage-components": "other-accessories",
-  "storage": "other-accessories",
 };
 
 /**
@@ -252,8 +258,12 @@ export const CANONICAL_CATEGORIES: Record<string, { name: string; description: s
     description: "Enterprise tower workstations, micro form factor PCs, and engineering desktop systems.",
   },
   "a4-printers": {
-    name: "A4 Printers & Supplies",
-    description: "Certified enterprise LaserJet printers, high-capacity MegaTank multifunction inkjets, and toner.",
+    name: "HP Laserjet Printers",
+    description: "Certified enterprise LaserJet printers and high-speed office laser printing systems.",
+  },
+  "canon-printer": {
+    name: "Canon Smart-Tank Printers",
+    description: "Genuine Canon PIXMA MegaTank and Smart-Tank wireless color multifunction printers.",
   },
   "receipt-printers": {
     name: "Receipt Printers (Thermal & POS)",
@@ -375,7 +385,6 @@ export function getCategoryFilterConfig(categorySlug?: string | null): CategoryF
       return {
         brands: [
           { name: "HP", slug: "hp" },
-          { name: "Canon", slug: "canon" },
           { name: "Epson", slug: "epson" },
           { name: "Brother", slug: "brother" },
         ],
@@ -386,6 +395,20 @@ export function getCategoryFilterConfig(categorySlug?: string | null): CategoryF
           { label: "₦600,000 & Above", min: 600000 },
         ],
         conditions: brandNewTestedConditions,
+      };
+
+    case "canon-printer":
+      return {
+        brands: [
+          { name: "Canon", slug: "canon" },
+        ],
+        budgetRanges: [
+          { label: "Under ₦200,000", max: 200000 },
+          { label: "₦200,000 – ₦350,000", min: 200000, max: 350000 },
+          { label: "₦350,000 – ₦550,000", min: 350000, max: 550000 },
+          { label: "₦550,000 & Above", min: 550000 },
+        ],
+        conditions: brandNewOnly,
       };
 
     case "receipt-printers":

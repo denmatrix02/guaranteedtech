@@ -66,7 +66,9 @@ export function ProductsTableClient({
       const matchName = p.name?.toLowerCase().includes(q);
       const matchSku = p.sku?.toLowerCase().includes(q);
       const matchModel = p.modelNumber?.toLowerCase().includes(q);
-      if (!matchName && !matchSku && !matchModel) return false;
+      const matchBrand = p.brand?.name?.toLowerCase().includes(q);
+      const matchCategory = p.category?.name?.toLowerCase().includes(q);
+      if (!matchName && !matchSku && !matchModel && !matchBrand && !matchCategory) return false;
     }
 
     if (selectedCategory !== "ALL" && p.categoryId !== selectedCategory) return false;

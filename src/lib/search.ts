@@ -10,7 +10,50 @@ export interface SearchFilters {
   usage?: string[];
   ram?: string[];
   storage?: string[];
-  sort?: "featured" | "price_asc" | "price_desc" | "newest" | "rating";
+  sort?: "featured" | "price_asc" | "price_desc" | "newest" | "rating" | "discount";
+}
+
+/**
+ * Shared Prisma `category` filter builder:
+ * Resolves exact category slug (and subcategories) without mixing distinct printer/brand categories.
+ */
+export function buildCategoryWhere(rawCategory?: string | null) {
+  if (!rawCategory || rawCategory === "ALL") return undefined;
+  const canonical = normalizeCategorySlug(rawCategory);
+  const categorySlugs = Array.from(new Set([canonical, rawCategory.trim().toLowerCase()].filter(Boolean))) as string[];
+
+  if (canonical === "a4-printers") {
+    categorySlugs.push("printers");
+  } else if (canonical === "toner") {
+    categorySlugs.push("inks-toner", "laserjet-toner");
+  } else if (canonical === "desktops") {
+    categorySlugs.push("desktop-computers");
+  } else if (canonical === "ups") {
+    categorySlugs.push("ups-power-solutions");
+  }
+
+  return {
+    OR: [
+      ...categorySlugs.map((s) => ({ slug: { equals: s, mode: "insensitive" as const } })),
+      ...categorySlugs.map((s) => ({ parent: { slug: { equals: s, mode: "insensitive" as const } } })),
+    ],
+  };
+}
+
+/**
+ * Shared Prisma `brand` filter builder (case-insensitive match against brand slug or name).
+ */
+export function buildBrandWhere(brands?: string[]) {
+  if (!brands || brands.length === 0) return undefined;
+  const cleaned = brands.map((b) => b.trim()).filter(Boolean);
+  if (cleaned.length === 0) return undefined;
+
+  return {
+    OR: cleaned.flatMap((b) => [
+      { slug: { equals: b, mode: "insensitive" as const } },
+      { name: { equals: b, mode: "insensitive" as const } },
+    ]),
+  };
 }
 
 export interface RecommendationReason {
@@ -168,21 +211,24 @@ function parseSearchTokens(query: string) {
 async function findExactMatches(normalizedQuery: string, filters: SearchFilters, intent: any) {
   const whereClause: any = {
     isPublished: true,
+    isArchived: false,
     OR: [
-      { name: { contains: normalizedQuery } },
-      { shortDescription: { contains: normalizedQuery } },
-      { sku: { contains: normalizedQuery } },
-      { modelNumber: { contains: normalizedQuery } },
-      { series: { contains: normalizedQuery } },
+      { name: { contains: normalizedQuery, mode: "insensitive" } },
+      { shortDescription: { contains: normalizedQuery, mode: "insensitive" } },
+      { sku: { contains: normalizedQuery, mode: "insensitive" } },
+      { modelNumber: { contains: normalizedQuery, mode: "insensitive" } },
+      { series: { contains: normalizedQuery, mode: "insensitive" } },
+      { brand: { name: { contains: normalizedQuery, mode: "insensitive" } } },
+      { category: { name: { contains: normalizedQuery, mode: "insensitive" } } },
     ],
   };
 
-  if (filters.category) {
-    whereClause.category = { slug: filters.category };
-  }
-  if (filters.brand && filters.brand.length > 0) {
-    whereClause.brand = { slug: { in: filters.brand } };
-  }
+  const categoryWhere = buildCategoryWhere(filters.category);
+  if (categoryWhere) whereClause.category = categoryWhere;
+
+  const brandWhere = buildBrandWhere(filters.brand);
+  if (brandWhere) whereClause.brand = brandWhere;
+
   if (filters.condition && filters.condition.length > 0) {
     whereClause.condition = { in: filters.condition };
   }
@@ -342,32 +388,11 @@ function generateFallbackMessage(query: string, intent: any, hasAlternatives: bo
 export async function getFilteredProducts(filters: SearchFilters) {
   const whereClause: any = { isPublished: true, isArchived: false };
 
-  if (filters.category && filters.category !== "ALL") {
-    const canonical = normalizeCategorySlug(filters.category);
-    const categorySlugs = Array.from(new Set([canonical, filters.category].filter(Boolean))) as string[];
+  const categoryWhere = buildCategoryWhere(filters.category);
+  if (categoryWhere) whereClause.category = categoryWhere;
 
-    // Special category expansion for known siblings/aliases
-    if (canonical === "a4-printers") {
-      categorySlugs.push("canon-printer", "printers");
-    } else if (canonical === "toner") {
-      categorySlugs.push("inks-toner", "laserjet-toner");
-    } else if (canonical === "desktops") {
-      categorySlugs.push("desktop-computers");
-    } else if (canonical === "ups") {
-      categorySlugs.push("ups-power-solutions");
-    }
-
-    whereClause.category = {
-      OR: [
-        { slug: { in: categorySlugs } },
-        { parent: { slug: { in: categorySlugs } } },
-      ],
-    };
-  }
-
-  if (filters.brand && filters.brand.length > 0) {
-    whereClause.brand = { slug: { in: filters.brand } };
-  }
+  const brandWhere = buildBrandWhere(filters.brand);
+  if (brandWhere) whereClause.brand = brandWhere;
 
   if (filters.condition && filters.condition.length > 0) {
     whereClause.condition = { in: filters.condition };
@@ -379,11 +404,12 @@ export async function getFilteredProducts(filters: SearchFilters) {
     if (filters.maxPrice !== undefined) whereClause.basePrice.lte = filters.maxPrice;
   }
 
-  let orderBy: any = { isFeatured: "desc" };
+  let orderBy: any = [{ isFeatured: "desc" }, { createdAt: "desc" }];
   if (filters.sort === "price_asc") orderBy = { basePrice: "asc" };
   else if (filters.sort === "price_desc") orderBy = { basePrice: "desc" };
   else if (filters.sort === "newest") orderBy = { createdAt: "desc" };
   else if (filters.sort === "rating") orderBy = { salesCount: "desc" };
+  else if (filters.sort === "discount") orderBy = [{ discountPercent: "desc" }, { onSale: "desc" }, { createdAt: "desc" }];
 
   return prisma.product.findMany({
     where: whereClause,

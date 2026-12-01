@@ -2,10 +2,10 @@ import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import prisma from "@/lib/prisma";
-import { getFilteredProducts } from "@/lib/search";
-import { normalizeCategorySlug, getCategoryMetadata } from "@/lib/categories";
+import { getFilteredProducts, buildCategoryWhere } from "@/lib/search";
+import { normalizeCategorySlug, getCategoryMetadata, getCategoryFilterConfig } from "@/lib/categories";
 import { ProductCard } from "@/components/ui/ProductCard";
-import { ChevronRight, ArrowUpDown, Filter, Sparkles, MessageSquare } from "lucide-react";
+import { ChevronRight, ArrowUpDown, Filter, Sparkles, MessageSquare, X } from "lucide-react";
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
@@ -22,15 +22,21 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const dbCat = await prisma.category.findFirst({
+    where: { slug: { equals: slug, mode: "insensitive" } },
+    select: { name: true, description: true },
+  });
   const canonicalSlug = normalizeCategorySlug(slug) || slug;
   const meta = getCategoryMetadata(canonicalSlug);
+  const title = dbCat?.name || meta.name;
+  const description = dbCat?.description || meta.description;
 
   return {
-    title: `${meta.name} | GuaranteedTech Nigeria`,
-    description: meta.description,
+    title: `${title} | GuaranteedTech Nigeria`,
+    description,
     openGraph: {
-      title: `${meta.name} — GuaranteedTech Nigeria`,
-      description: meta.description,
+      title: `${title} — GuaranteedTech Nigeria`,
+      description,
       url: `https://www.guaranteedtech.org/products/category/${slug}`,
     },
   };
@@ -44,11 +50,7 @@ export default async function CategoryListingPage({
   const queryParams = await searchParams;
 
   const canonicalSlug = normalizeCategorySlug(slug);
-  if (!canonicalSlug) {
-    notFound();
-  }
-
-  const meta = getCategoryMetadata(canonicalSlug);
+  const effectiveCategorySlug = canonicalSlug || slug;
 
   // Normalize filters
   const brandList = Array.isArray(queryParams.brand)
@@ -67,33 +69,87 @@ export default async function CategoryListingPage({
   const maxPrice = queryParams.maxPrice ? parseFloat(queryParams.maxPrice) : undefined;
   const sort = (queryParams.sort as any) || "featured";
 
-  // Query products for this specific category (including its children)
-  const [products, dbCategory, allCategories] = await Promise.all([
+  const dbCategory = await prisma.category.findFirst({
+    where: {
+      OR: [
+        { slug: { equals: slug, mode: "insensitive" } },
+        { slug: { equals: effectiveCategorySlug, mode: "insensitive" } },
+      ],
+    },
+    include: {
+      subcategories: true,
+    },
+  });
+
+  if (!dbCategory && !canonicalSlug) {
+    notFound();
+  }
+
+  const queryCategorySlug = dbCategory?.slug || effectiveCategorySlug;
+  const categoryWhere = buildCategoryWhere(queryCategorySlug);
+  const meta = getCategoryMetadata(queryCategorySlug);
+  const filterConfig = getCategoryFilterConfig(queryCategorySlug);
+
+  // Query filtered products, category-scoped brands, and other categories
+  const [products, categoryBrandRows, allCategories] = await Promise.all([
     getFilteredProducts({
-      category: canonicalSlug,
+      category: queryCategorySlug,
       brand: brandList,
       condition: conditionList as any,
       minPrice,
       maxPrice,
       sort,
     }),
-    prisma.category.findFirst({
+    prisma.product.findMany({
       where: {
-        OR: [
-          { slug: canonicalSlug },
-          { slug },
-        ],
+        isPublished: true,
+        isArchived: false,
+        ...(categoryWhere ? { category: categoryWhere } : {}),
       },
-      include: {
-        subcategories: true,
+      select: {
+        brand: { select: { id: true, name: true, slug: true } },
       },
     }),
     prisma.category.findMany({
-      where: { parentId: null },
+      where: { parentId: null, isPublished: true },
       orderBy: { displayOrder: "asc" },
       select: { id: true, name: true, slug: true },
     }),
   ]);
+
+  const brandCountMap = new Map<string, { name: string; slug: string; count: number }>();
+  for (const row of categoryBrandRows) {
+    if (!row.brand) continue;
+    const key = row.brand.slug.toLowerCase();
+    const existing = brandCountMap.get(key);
+    const displayName = row.brand.name.charAt(0).toUpperCase() + row.brand.name.slice(1);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      brandCountMap.set(key, { name: displayName, slug: row.brand.slug, count: 1 });
+    }
+  }
+  const availableBrands = Array.from(brandCountMap.values()).sort(
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name)
+  );
+
+  const buildCategoryHref = (overrides: {
+    brand?: string[] | null;
+    condition?: string[] | null;
+    sort?: string | null;
+  }) => {
+    const q = new URLSearchParams();
+    const nextBrand = overrides.brand === undefined ? brandList : overrides.brand;
+    const nextCondition = overrides.condition === undefined ? conditionList : overrides.condition;
+    const nextSort = overrides.sort === undefined ? sort : overrides.sort;
+    if (nextBrand) nextBrand.forEach((b) => q.append("brand", b));
+    if (nextCondition) nextCondition.forEach((c) => q.append("condition", c));
+    if (minPrice !== undefined) q.set("minPrice", minPrice.toString());
+    if (maxPrice !== undefined) q.set("maxPrice", maxPrice.toString());
+    if (nextSort && nextSort !== "featured") q.set("sort", nextSort);
+    const qs = q.toString();
+    return qs ? `/products/category/${slug}?${qs}` : `/products/category/${slug}`;
+  };
 
   const categoryTitle = dbCategory?.name || meta.name;
   const categoryDesc = dbCategory?.description || meta.description;
@@ -136,6 +192,14 @@ export default async function CategoryListingPage({
           {/* Sort Dropdown */}
           <div className="flex items-center gap-2">
             <form method="GET" className="flex items-center gap-2">
+              {brandList?.map((b) => (
+                <input key={b} type="hidden" name="brand" value={b} />
+              ))}
+              {conditionList?.map((c) => (
+                <input key={c} type="hidden" name="condition" value={c} />
+              ))}
+              {minPrice !== undefined && <input type="hidden" name="minPrice" value={minPrice} />}
+              {maxPrice !== undefined && <input type="hidden" name="maxPrice" value={maxPrice} />}
               <label htmlFor="sort" className="text-xs font-light text-slate-500 flex items-center gap-1">
                 <ArrowUpDown className="w-3 h-3 stroke-[1.5]" /> Sort:
               </label>
@@ -149,17 +213,103 @@ export default async function CategoryListingPage({
                 <option value="price_asc">Price: Low to High (₦)</option>
                 <option value="price_desc">Price: High to Low (₦)</option>
                 <option value="newest">Newest Arrivals</option>
+                <option value="discount">Biggest Discounts</option>
                 <option value="rating">Best Sellers</option>
               </select>
               <button
                 type="submit"
-                className="px-3.5 py-1.5 bg-[#FFB200] hover:bg-[#FFA500] text-white rounded text-xs font-light uppercase tracking-wider transition-colors shadow-xs"
+                className="px-3.5 py-1.5 bg-[#FFB200] hover:bg-[#FFA500] text-white rounded text-xs font-light uppercase tracking-wider transition-colors shadow-xs cursor-pointer"
               >
                 Apply
               </button>
             </form>
           </div>
         </div>
+
+        {/* Category-Scoped Brand & Condition Filter Bar */}
+        {(availableBrands.length > 0 || (brandList && brandList.length > 0) || (conditionList && conditionList.length > 0)) && (
+          <div className="flex flex-wrap items-center gap-2 mb-6 pb-4 border-b border-slate-100">
+            <span className="text-xs font-light text-slate-500 flex items-center gap-1 mr-1">
+              <Filter className="w-3 h-3 text-[#FFB200]" /> Brands:
+            </span>
+            <Link
+              href={buildCategoryHref({ brand: null })}
+              prefetch={true}
+              className={`px-3 py-1 rounded-full text-xs font-light transition-colors border ${
+                !brandList?.length
+                  ? "bg-[#FFB200] border-[#FFB200] text-white font-normal"
+                  : "bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-400"
+              }`}
+            >
+              All Brands
+            </Link>
+            {availableBrands.map((b) => {
+              const isSelected = Boolean(
+                brandList?.some(
+                  (item) =>
+                    item.toLowerCase() === b.slug.toLowerCase() ||
+                    item.toLowerCase() === b.name.toLowerCase()
+                )
+              );
+              const nextBrands = isSelected
+                ? (brandList || []).filter(
+                    (item) =>
+                      item.toLowerCase() !== b.slug.toLowerCase() &&
+                      item.toLowerCase() !== b.name.toLowerCase()
+                  )
+                : [...(brandList || []), b.slug];
+
+              return (
+                <Link
+                  key={b.slug}
+                  href={buildCategoryHref({ brand: nextBrands.length > 0 ? nextBrands : null })}
+                  prefetch={true}
+                  className={`px-3 py-1 rounded-full text-xs font-light transition-colors border ${
+                    isSelected
+                      ? "bg-slate-900 border-slate-900 text-white font-normal"
+                      : "bg-white border-slate-200 text-slate-700 hover:border-[#FFB200]"
+                  }`}
+                >
+                  {b.name} ({b.count})
+                </Link>
+              );
+            })}
+
+            <span className="text-slate-200 mx-1 hidden sm:inline">|</span>
+
+            {filterConfig.conditions.map((cond) => {
+              const isSelected = Boolean(conditionList?.includes(cond.val));
+              const nextConditions = isSelected
+                ? (conditionList || []).filter((c) => c !== cond.val)
+                : [...(conditionList || []), cond.val];
+              return (
+                <Link
+                  key={cond.val}
+                  href={buildCategoryHref({
+                    condition: nextConditions.length > 0 ? nextConditions : null,
+                  })}
+                  prefetch={true}
+                  className={`px-2.5 py-1 rounded text-[11px] font-light transition-colors border ${
+                    isSelected
+                      ? "bg-amber-100 border-amber-300 text-amber-900 font-normal"
+                      : "bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300"
+                  }`}
+                >
+                  {cond.label}
+                </Link>
+              );
+            })}
+
+            {(brandList?.length || conditionList?.length) ? (
+              <Link
+                href={`/products/category/${slug}`}
+                className="ml-auto inline-flex items-center gap-1 text-xs font-light text-red-500 hover:underline"
+              >
+                <X className="w-3 h-3" /> Reset Filters
+              </Link>
+            ) : null}
+          </div>
+        )}
 
         {/* Subcategories / Quick Pill Links if available */}
         {dbCategory?.subcategories && dbCategory.subcategories.length > 0 && (
