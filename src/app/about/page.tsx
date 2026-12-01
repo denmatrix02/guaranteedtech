@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import prisma from "@/lib/prisma";
+import { CacCertificateSection } from "@/components/about/CacCertificateSection";
 import {
   ShieldCheck,
   CheckCircle2,
@@ -108,6 +109,9 @@ export default async function AboutPage() {
             </p>
           </div>
         </div>
+
+        {/* CAC Business Registration Certificate Section */}
+        <CacCertificateSection />
 
         {/* Physical Showrooms Section */}
         <div className="pt-8 border-t border-slate-100 space-y-6">
