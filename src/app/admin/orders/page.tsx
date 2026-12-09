@@ -1,5 +1,6 @@
 import React from "react";
 import prisma from "@/lib/prisma";
+import { toSafeJson } from "@/lib/money";
 import { OrdersClient } from "./OrdersClient";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export default async function AdminOrdersPage() {
       include: {
         items: true,
         shipment: true,
-        payment: true,
+        payments: { orderBy: { createdAt: "desc" } },
       },
     }),
     prisma.product.findMany({
@@ -28,12 +29,11 @@ export default async function AdminOrdersPage() {
           Order Management &amp; Fulfillment Queue
         </h1>
         <p className="text-xs font-extralight text-slate-400 mt-1">
-          Review website purchases, process manual WhatsApp sales, manage payments, and generate GIG Logistics waybills.
+          Review website purchases, process manual WhatsApp sales, manage verified payments, and generate GIG Logistics waybills.
         </p>
       </div>
 
-      <OrdersClient initialOrders={orders} products={products} />
+      <OrdersClient initialOrders={toSafeJson(orders)} products={products} />
     </div>
   );
 }
-

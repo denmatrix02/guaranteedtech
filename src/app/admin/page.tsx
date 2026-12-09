@@ -92,7 +92,8 @@ export default async function AdminDashboardPage() {
   ]);
 
   const totalRevenue = orders.reduce(
-    (acc: number, o: any) => acc + (o.paymentStatus === "PAID" ? o.totalAmount : 0),
+    (acc: number, o: any) =>
+      acc + (o.paymentStatus === "PAID" || o.paymentStatus === "SUCCESSFUL" ? o.totalAmount : 0),
     0
   );
 

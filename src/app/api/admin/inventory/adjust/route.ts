@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { requireAdminSession, INVENTORY_ADMIN_ROLES } from "@/lib/adminAuth";
 
 export async function POST(request: Request) {
+  const auth = await requireAdminSession(INVENTORY_ADMIN_ROLES);
+  if (!auth.ok) return auth.response;
+
   try {
     const body = await request.json();
     const { productId, newStockQuantity, branch = "TOTAL", reason, notes, adminEmail = "admin@guaranteedtech.com.ng" } = body;

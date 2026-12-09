@@ -31,6 +31,7 @@ import {
   Settings,
   Users,
   Boxes,
+  CreditCard,
 } from "lucide-react";
 
 export default function AdminLayout({
@@ -139,6 +140,7 @@ export default function AdminLayout({
       title: "Sales & Operations",
       items: [
         { name: "Orders & Sales", href: "/admin/orders", icon: <ShoppingCart className="w-4 h-4 stroke-[1.4]" /> },
+        { name: "Finance & Paystack", href: "/admin/finance", icon: <CreditCard className="w-4 h-4 stroke-[1.4]" /> },
         { name: "Corporate RFQ", href: "/admin/rfq", icon: <Briefcase className="w-4 h-4 stroke-[1.4]" /> },
         { name: "Customer Enquiries", href: "/admin/enquiries", icon: <MessageSquare className="w-4 h-4 stroke-[1.4]" /> },
         { name: "Product Reviews", href: "/admin/reviews", icon: <Star className="w-4 h-4 stroke-[1.4]" /> },

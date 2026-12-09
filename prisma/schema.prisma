@@ -133,6 +133,7 @@ model Product {
   orderItems         OrderItem[]
   wishlistItems      WishlistItem[]
   enquiries          ProductEnquiry[]
+  reservations       InventoryReservation[]
   sourceRelations    RelatedProduct[]     @relation("SourceProduct")
   targetRelations    RelatedProduct[]     @relation("TargetProduct")
 }
@@ -227,65 +228,254 @@ model WishlistItem {
 }
 
 model Order {
-  id                   String               @id @default(uuid())
-  orderNumber          String               @unique // e.g. "GT-2026-1001"
-  userId               String?
-  user                 User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
-  customerName         String
-  customerEmail        String
-  customerPhone        String
-  deliveryState        String
-  deliveryCity         String
-  deliveryAddress      String
-  deliveryInstructions String?
-  channel              String               @default("WEBSITE") // WEBSITE, WHATSAPP, IN_STORE
-  status               String               @default("PENDING") // PENDING, CONFIRMED, PROCESSING, SHIPPED, DELIVERED, CANCELLED, RETURNED
-  paymentStatus        String               @default("UNPAID") // UNPAID, PENDING_VERIFICATION, PAID, FAILED, REFUNDED
-  paymentMethod        String               @default("CASH_ON_DELIVERY") // CASH_ON_DELIVERY, PAYSTACK, BANK_TRANSFER
-  subtotal             Float
-  deliveryFee          Float                @default(0)
-  discountTotal        Float                @default(0)
-  totalAmount          Float
-  notes                String?
-  internalNotes        String?
-  createdAt            DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
+  id                        String               @id @default(uuid())
+  orderNumber               String               @unique // e.g. "GT-2026-100001"
+  userId                    String?
+  user                      User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName              String
+  customerEmail             String
+  customerPhone             String
+  deliveryState             String
+  deliveryCity              String
+  deliveryAddress           String
+  deliveryInstructions      String?
+  deliveryMode              String               @default("GIG_PICKUP") // GIG_PICKUP, DOORSTEP_DELIVERY
+  channel                   String               @default("WEBSITE") // WEBSITE, WHATSAPP, IN_STORE
+  status                    String               @default("PENDING_PAYMENT") // PENDING_PAYMENT, PAYMENT_CONFIRMED, PROCESSING, READY_FOR_FULFILMENT, SHIPPED, DELIVERED, CANCELLED, ON_HOLD_STOCK_CONFLICT, RETURNED
+  paymentStatus             String               @default("PENDING") // PENDING, PROCESSING, SUCCESSFUL, FAILED, ABANDONED, REFUNDED, PARTIALLY_REFUNDED, REVERSED, COD_PENDING
+  paymentMethod             String               @default("CASH_ON_DELIVERY") // CASH_ON_DELIVERY, PAYSTACK, BANK_TRANSFER
+  currency                  String               @default("NGN")
+  subtotal                  Float
+  deliveryFee               Float                @default(0)
+  discountTotal             Float                @default(0)
+  totalAmount               Float
+  subtotalKobo              BigInt               @default(0)
+  deliveryFeeKobo           BigInt               @default(0)
+  discountTotalKobo         BigInt               @default(0)
+  totalAmountKobo           BigInt               @default(0)
+  accessTokenHash           String?
+  paidAt                    DateTime?
+  inventoryCommittedAt      DateTime?
+  inventoryReleasedAt       DateTime?
+  stockReservationExpiresAt DateTime?
+  needsIntervention         Boolean              @default(false)
+  interventionReason        String?
+  notes                     String?
+  internalNotes             String?
+  createdAt                 DateTime             @default(now())
+  updatedAt                 DateTime             @updatedAt
 
-  items                OrderItem[]
-  payment              PaymentTransaction?
-  shipment             Shipment?
+  items                     OrderItem[]
+  payments                  PaymentTransaction[]
+  refunds                   RefundTransaction[]
+  reservations              InventoryReservation[]
+  notifications             NotificationLog[]
+  shipment                  Shipment?
 }
 
 model OrderItem {
-  id           String          @id @default(uuid())
-  orderId      String
-  order        Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId    String
-  product      Product         @relation(fields: [productId], references: [id])
-  variantId    String?
-  variant      ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
-  productName  String
-  variantName  String?
-  unitPrice    Float
-  quantity     Int
-  totalPrice   Float
+  id             String          @id @default(uuid())
+  orderId        String
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product         @relation(fields: [productId], references: [id])
+  variantId      String?
+  variant        ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productName    String
+  variantName    String?
+  unitPrice      Float
+  quantity       Int
+  totalPrice     Float
+  unitPriceKobo  BigInt          @default(0)
+  totalPriceKobo BigInt          @default(0)
+}
+
+model InventoryReservation {
+  id          String    @id @default(uuid())
+  orderId     String
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId   String?
+  quantity    Int
+  status      String    @default("ACTIVE") // ACTIVE, COMMITTED, RELEASED, EXPIRED
+  expiresAt   DateTime
+  committedAt DateTime?
+  releasedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([orderId])
+  @@index([productId, status])
+  @@index([status, expiresAt])
 }
 
 model PaymentTransaction {
-  id              String    @id @default(uuid())
-  orderId         String    @unique
-  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  reference       String    @unique
-  gateway         String    // PAYSTACK, FLUTTERWAVE, BANK_TRANSFER, COD
-  amount          Float
-  currency        String    @default("NGN")
-  status          String    @default("PENDING") // PENDING, SUCCESS, FAILED, REFUNDED
-  gatewayResponse String?
-  proofUrl        String?   // For manual bank transfer receipt
-  verifiedAt      DateTime?
-  verifiedBy      String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id                    String              @id @default(uuid())
+  orderId               String
+  order                 Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reference             String              @unique
+  paystackTransactionId String?             @unique
+  gateway               String              @default("PAYSTACK") // PAYSTACK, COD, BANK_TRANSFER
+  amount                Float
+  amountKobo            BigInt              @default(0)
+  currency              String              @default("NGN")
+  channel               String?             // card, bank_transfer, ussd, qr, mobile_money
+  environment           String              @default("test") // test, live
+  status                String              @default("PENDING") // PENDING, PROCESSING, SUCCESSFUL, FAILED, ABANDONED, REFUNDED, PARTIALLY_REFUNDED, REVERSED
+  authorizationUrl      String?
+  accessCode            String?
+  idempotencyKey        String?             @unique
+  gatewayResponse       String?
+  gatewayMetadataJson   String?
+  failureReason         String?
+  proofUrl              String?             // For manual bank transfer receipt
+  paidAt                DateTime?
+  verifiedAt            DateTime?
+  verifiedBy            String?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  refunds               RefundTransaction[]
+
+  @@index([orderId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model PaystackWebhookEvent {
+  id               String    @id @default(uuid())
+  eventKey         String    @unique
+  eventType        String
+  reference        String?
+  signatureValid   Boolean   @default(false)
+  signatureHeader  String?
+  processingStatus String    @default("RECEIVED") // RECEIVED, PROCESSING, PROCESSED, FAILED, IGNORED_DUPLICATE
+  attempts         Int       @default(1)
+  lastError        String?
+  payloadJson      String
+  receivedAt       DateTime  @default(now())
+  processedAt      DateTime?
+
+  @@index([eventType])
+  @@index([reference])
+  @@index([processingStatus])
+}
+
+model RefundTransaction {
+  id                   String             @id @default(uuid())
+  orderId              String
+  order                Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  paymentTransactionId String
+  paymentTransaction   PaymentTransaction @relation(fields: [paymentTransactionId], references: [id], onDelete: Cascade)
+  refundReference      String             @unique
+  paystackRefundId     String?            @unique
+  amountKobo           BigInt
+  currency             String             @default("NGN")
+  status               String             @default("PENDING") // PENDING, PROCESSING, PROCESSED, FAILED, NEEDS_ATTENTION
+  reason               String
+  customerNote         String?
+  adminNote            String?
+  initiatedByUserId    String?
+  initiatedByEmail     String?
+  gatewayResponse      String?
+  confirmedAt          DateTime?
+  processedAt          DateTime?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  @@index([orderId])
+  @@index([paymentTransactionId])
+  @@index([status])
+}
+
+model BankRecipient {
+  id                 String           @id @default(uuid())
+  recipientCode      String           @unique
+  bankCode           String
+  bankName           String
+  accountNumberLast4 String
+  accountNumberHash  String           @unique
+  accountName        String
+  currency           String           @default("NGN")
+  type               String           @default("nuban")
+  environment        String           @default("test")
+  isActive           Boolean          @default(true)
+  createdByUserId    String?
+  createdByEmail     String?
+  confirmedAt        DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  transfers          PayoutTransfer[]
+}
+
+model PayoutTransfer {
+  id                   String        @id @default(uuid())
+  recipientId          String
+  recipient            BankRecipient @relation(fields: [recipientId], references: [id])
+  transferReference    String        @unique
+  paystackTransferCode String?       @unique
+  amountKobo           BigInt
+  feeKobo              BigInt?
+  currency             String        @default("NGN")
+  reason               String
+  status               String        @default("AWAITING_APPROVAL") // AWAITING_APPROVAL, PENDING, SUCCESS, FAILED, REVERSED, REJECTED
+  requiresApproval     Boolean       @default(true)
+  initiatedByUserId    String?
+  initiatedByEmail     String?
+  approvedByUserId     String?
+  approvedByEmail      String?
+  approvedAt           DateTime?
+  completedAt          DateTime?
+  failureReason        String?
+  idempotencyKey       String        @unique
+  environment          String        @default("test")
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  @@index([recipientId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model PaymentAuthorization {
+  id                String    @id @default(uuid())
+  customerEmail     String
+  authorizationCode String    @unique
+  cardType          String?
+  last4             String?
+  expMonth          String?
+  expYear           String?
+  bank              String?
+  signature         String?
+  reusable          Boolean   @default(false)
+  environment       String    @default("test")
+  consentGrantedAt  DateTime
+  consentPurpose    String
+  revokedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([customerEmail])
+}
+
+model NotificationLog {
+  id                String   @id @default(uuid())
+  orderId           String?
+  order             Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  recipientEmail    String
+  recipientType     String   // CUSTOMER, ADMIN
+  channel           String   @default("EMAIL")
+  eventType         String
+  subject           String
+  status            String   @default("QUEUED") // SENT, FAILED, SKIPPED_UNCONFIGURED
+  providerMessageId String?
+  errorMessage      String?
+  createdAt         DateTime @default(now())
+
+  @@index([orderId])
+  @@index([eventType])
 }
 
 model Shipment {
