@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { uploadAssetToSupabase } from "@/lib/supabase";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
 
 export const dynamic = "force-dynamic";
 
@@ -80,14 +78,17 @@ export async function POST(request: Request) {
         finalUrl = `/api/media/${mediaItem.id}`;
       }
 
-      // 3. Optional local disk cache in non-serverless local development (safe try-catch, never throws on Vercel)
-      if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
+      // 3. Optional local disk cache in Node local development (safe try-catch, never runs in Cloudflare Workers)
+      const isWorkers = typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+      if (!isWorkers && process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
         try {
+          const { writeFile, mkdir } = await import("fs/promises");
+          const path = await import("path");
           const uploadDir = path.join(process.cwd(), "public", "uploads", "products");
           await mkdir(uploadDir, { recursive: true });
           await writeFile(path.join(uploadDir, fileName), buffer);
         } catch {
-          // Ignore filesystem errors in serverless environments
+          // Ignore filesystem errors in serverless/edge environments
         }
       }
 

@@ -16,6 +16,10 @@ const store = globalRateStore.__gtRateLimitMap ?? new Map<string, RateWindow>();
 globalRateStore.__gtRateLimitMap = store;
 
 export function getClientIp(request: Request): string {
+  const cfIp = request.headers.get("cf-connecting-ip");
+  if (cfIp) {
+    return cfIp.trim();
+  }
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
     return forwarded.split(",")[0].trim();

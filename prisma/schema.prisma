@@ -8,6 +8,13 @@ generator client {
   provider = "prisma-client-js"
 }
 
+generator workerClient {
+  provider   = "prisma-client"
+  output     = "../src/generated/prisma"
+  engineType = "client"
+  runtime    = "workerd"
+}
+
 model User {
   id            String      @id @default(uuid())
   email         String      @unique

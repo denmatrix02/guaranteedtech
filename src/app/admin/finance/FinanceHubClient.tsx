@@ -1604,7 +1604,7 @@ export default function FinanceHubClient({
                   </h2>
                   <p className="text-xs text-slate-500">
                     Secret credentials are never editable or viewable via browser requests. Configure
-                    them solely in Vercel / `.env` environment variables.
+                    them solely in Cloudflare Workers Secrets / `.env` environment variables.
                   </p>
                   {envStatus && (
                     <div className="space-y-2 text-xs pt-2">

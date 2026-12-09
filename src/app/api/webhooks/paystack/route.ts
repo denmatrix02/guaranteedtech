@@ -50,8 +50,8 @@ export async function POST(request: Request) {
 
   if (!sigCheck.valid) {
     // Log unverified webhook rejection securely without processing order state
-    await prisma.paystackWebhookEvent
-      .create({
+    try {
+      await prisma.paystackWebhookEvent.create({
         data: {
           eventKey: `invalid:${Date.now()}:${bodyDigest}`,
           eventType,
@@ -62,8 +62,10 @@ export async function POST(request: Request) {
           lastError: sigCheck.reason || "Invalid Paystack-Signature",
           payloadJson: sanitizedPayload,
         },
-      })
-      .catch(() => {});
+      });
+    } catch {
+      // Do not turn an invalid-signature 401 into a 500 if webhook logging fails
+    }
 
     return NextResponse.json(
       { success: false, error: sigCheck.reason || "Invalid webhook signature." },

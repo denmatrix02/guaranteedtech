@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
 
 export const dynamic = "force-dynamic";
 
@@ -144,14 +142,17 @@ export async function POST(req: Request) {
 
           finalImageUrl = `/api/media/${mediaItem.id}`;
 
-          // Optional local disk cache in non-serverless dev (safe try-catch)
-          if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
+          // Optional local disk cache in Node local dev (never runs in Cloudflare Workers)
+          const isWorkers = typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+          if (!isWorkers && process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
             try {
+              const { writeFile, mkdir } = await import("fs/promises");
+              const path = await import("path");
               const uploadDir = path.join(process.cwd(), "public", "uploads", "posts");
               await mkdir(uploadDir, { recursive: true });
               await writeFile(path.join(uploadDir, `fb-${Date.now()}${ext}`), buffer);
             } catch {
-              // Ignore filesystem errors in serverless environments
+              // Ignore filesystem errors in serverless/edge environments
             }
           }
         }
