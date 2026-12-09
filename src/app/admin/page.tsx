@@ -1,6 +1,8 @@
 import React from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
+import { getAdminSession } from "@/lib/adminAuth";
 import { formatNaira } from "@/lib/currency";
 import {
   TrendingUp,
@@ -27,6 +29,11 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
+  const session = await getAdminSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
+
   const [
     totalProducts,
     publishedProducts,
@@ -40,7 +47,7 @@ export default async function AdminDashboardPage() {
     totalOrders,
     pendingOrdersCount,
     completedOrdersCount,
-    orders,
+    paidRevenueAgg,
     recentOrders,
     newEnquiriesCount,
     recentEnquiries,
@@ -66,7 +73,10 @@ export default async function AdminDashboardPage() {
     prisma.order.count(),
     prisma.order.count({ where: { status: { in: ["PENDING", "AWAITING_PAYMENT", "PROCESSING"] } } }),
     prisma.order.count({ where: { status: "DELIVERED" } }),
-    prisma.order.findMany(),
+    prisma.order.aggregate({
+      where: { paymentStatus: { in: ["PAID", "SUCCESSFUL"] } },
+      _sum: { totalAmount: true },
+    }),
     prisma.order.findMany({
       orderBy: { createdAt: "desc" },
       take: 6,
@@ -91,11 +101,7 @@ export default async function AdminDashboardPage() {
     }),
   ]);
 
-  const totalRevenue = orders.reduce(
-    (acc: number, o: any) =>
-      acc + (o.paymentStatus === "PAID" || o.paymentStatus === "SUCCESSFUL" ? o.totalAmount : 0),
-    0
-  );
+  const totalRevenue = paidRevenueAgg._sum.totalAmount || 0;
 
   return (
     <div className="space-y-8 font-sans">

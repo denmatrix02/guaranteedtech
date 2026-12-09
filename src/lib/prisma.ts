@@ -39,7 +39,9 @@ function resolveConnectionString(env?: WorkerEnv): string {
 function createPrismaClient(connectionString: string): PrismaClient {
   const adapter = new PrismaPg({
     connectionString,
-    max: 1,
+    max: 3,
+    connectionTimeoutMillis: 15000,
+    idleTimeoutMillis: 10000,
   });
 
   return new PrismaClient({
@@ -51,7 +53,8 @@ function createPrismaClient(connectionString: string): PrismaClient {
 /**
  * Executes a Cloudflare Worker request inside an AsyncLocalStorage scope so that
  * PrismaClient + pg.Pool instances are created per request and cleanly disconnected
- * once the response settles (preventing cross-request I/O errors on workerd).
+ * once the response settles (including streaming SSR bodies, preventing premature
+ * pool teardown and cross-request I/O errors on workerd).
  */
 export async function runWithRequestPrisma<T>(
   env: WorkerEnv | undefined,
@@ -59,19 +62,65 @@ export async function runWithRequestPrisma<T>(
   fn: () => Promise<T>
 ): Promise<T> {
   const store: PrismaRequestStore = { env, client: null };
-  return prismaAls.run(store, async () => {
-    try {
-      return await fn();
-    } finally {
-      if (store.client) {
-        const disconnectPromise = store.client.$disconnect().catch(() => {});
-        if (ctx && typeof ctx.waitUntil === "function") {
-          ctx.waitUntil(disconnectPromise);
-        } else {
-          await disconnectPromise;
-        }
+  let cleanedUp = false;
+
+  const cleanup = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    const client = store.client;
+    store.client = null;
+    if (client) {
+      const disconnectPromise = client.$disconnect().catch(() => {});
+      if (ctx && typeof ctx.waitUntil === "function") {
+        ctx.waitUntil(disconnectPromise);
       }
     }
+  };
+
+  return prismaAls.run(store, async () => {
+    let result: T;
+    try {
+      result = await fn();
+    } catch (err) {
+      cleanup();
+      throw err;
+    }
+
+    if (!(result instanceof Response) || !result.body) {
+      cleanup();
+      return result;
+    }
+
+    const reader = result.body.getReader();
+    const wrappedStream = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        try {
+          const { done, value } = await prismaAls.run(store, () => reader.read());
+          if (done) {
+            controller.close();
+            cleanup();
+          } else {
+            controller.enqueue(value);
+          }
+        } catch (err) {
+          cleanup();
+          controller.error(err);
+        }
+      },
+      async cancel(reason) {
+        try {
+          await prismaAls.run(store, () => reader.cancel(reason));
+        } finally {
+          cleanup();
+        }
+      },
+    });
+
+    return new Response(wrappedStream, {
+      status: result.status,
+      statusText: result.statusText,
+      headers: result.headers,
+    }) as T;
   });
 }
 
