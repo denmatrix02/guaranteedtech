@@ -124,6 +124,11 @@ export async function runWithRequestPrisma<T>(
   });
 }
 
+/** Cloudflare Worker env (bindings) of the request currently being served, if any. */
+export function getWorkerEnv(): WorkerEnv | undefined {
+  return prismaAls.getStore()?.env;
+}
+
 function getActivePrisma(): PrismaClient {
   const store = prismaAls.getStore();
   if (store) {

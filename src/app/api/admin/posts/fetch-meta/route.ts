@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { putMediaObject } from "@/lib/mediaStorage";
 
 export const dynamic = "force-dynamic";
 
@@ -128,14 +129,16 @@ export async function POST(req: Request) {
           const arrayBuf = await imgRes.arrayBuffer();
           const buffer = Buffer.from(arrayBuf);
 
-          const base64Data = `data:${contentType};base64,${buffer.toString("base64")}`;
+          const mediaId = crypto.randomUUID();
+          const r2Url = await putMediaObject(mediaId, "posts", arrayBuf, contentType);
           const mediaItem = await prisma.mediaItem.create({
             data: {
+              id: mediaId,
               filename: `fb-${Date.now()}${ext}`,
               originalName: "facebook-post.jpg",
               mimeType: contentType,
               fileSize: buffer.length,
-              url: base64Data,
+              url: r2Url ?? `data:${contentType};base64,${buffer.toString("base64")}`,
               folder: "posts",
             },
           });

@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { uploadAssetToSupabase } from "@/lib/supabase";
+import { putMediaObject } from "@/lib/mediaStorage";
+import { requireAdminSession } from "@/lib/adminAuth";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAdminSession();
+    if (!auth.ok) return auth.response;
+
     const formData = await request.formData();
 
     // Collect all uploaded files from form data
@@ -60,17 +65,19 @@ export async function POST(request: Request) {
         }
       }
 
-      // 2. Database Media Storage (100% serverless compatible on Vercel without local filesystem dependencies)
+      // 2. Cloudflare R2 (preferred) with Postgres base64 fallback if R2 is unavailable
       if (!finalUrl) {
-        const base64Data = `data:${mime};base64,${buffer.toString("base64")}`;
+        const mediaId = crypto.randomUUID();
+        const r2Url = await putMediaObject(mediaId, "products", bytes, mime);
 
         const mediaItem = await prisma.mediaItem.create({
           data: {
+            id: mediaId,
             filename: fileName,
             originalName: file.name,
             mimeType: mime,
             fileSize: file.size,
-            url: base64Data,
+            url: r2Url ?? `data:${mime};base64,${buffer.toString("base64")}`,
             folder: "products",
           },
         });

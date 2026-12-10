@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { R2_PREFIX, getMediaBucket } from "@/lib/mediaStorage";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,27 @@ export async function GET(
 
     if (!media) {
       return new NextResponse("Image not found", { status: 404 });
+    }
+
+    // Stored in Cloudflare R2 -> stream straight from the bucket (no Postgres egress)
+    if (media.url.startsWith(R2_PREFIX)) {
+      const bucket = getMediaBucket();
+      if (!bucket) {
+        return new NextResponse("Media storage unavailable", { status: 503 });
+      }
+      const object = await bucket.get(media.url.slice(R2_PREFIX.length));
+      if (!object) {
+        return new NextResponse("Image not found", { status: 404 });
+      }
+      return new NextResponse(object.body, {
+        status: 200,
+        headers: {
+          "Content-Type": object.httpMetadata?.contentType || media.mimeType || "image/jpeg",
+          "Content-Length": String(object.size),
+          ETag: object.httpEtag,
+          "Cache-Control": "public, max-age=31536000, immutable",
+        },
+      });
     }
 
     // If media.url is a base64 Data URL, decode and serve as binary HTTP stream

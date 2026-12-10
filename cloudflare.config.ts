@@ -33,9 +33,9 @@ export default defineConfig({
       // Additional secrets (PAYSTACK_SECRET_KEY, PAYSTACK_WEBHOOK_SECRET, ORDER_TOKEN_SECRET,
       // SUPABASE_SERVICE_ROLE_KEY, SMTP_PASS, etc.) are injected via Cloudflare Workers Secrets
       // (`cf deploy --secrets-file` or Cloudflare Dashboard -> Worker -> Settings -> Variables & Secrets).
-      // Phase 2 (optional): uncomment after creating Hyperdrive / R2 resources in Cloudflare
-      // HYPERDRIVE: bindings.hyperdrive({ id: "YOUR_HYPERDRIVE_CONFIG_ID" }),
-      // MEDIA_BUCKET: bindings.r2({ name: "guaranteed-tech-media" }),
+      // Product/CMS images live in Cloudflare R2 (replaces base64 blobs inside Postgres).
+      MEDIA_BUCKET: bindings.r2({ name: "guaranteed-tech-media" }),
+      // Optional later: HYPERDRIVE: bindings.hyperdrive({ id: "YOUR_HYPERDRIVE_CONFIG_ID" }),
     },
   }),
 });
