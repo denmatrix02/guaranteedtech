@@ -35,7 +35,8 @@ export default defineConfig({
       // (`cf deploy --secrets-file` or Cloudflare Dashboard -> Worker -> Settings -> Variables & Secrets).
       // Product/CMS images live in Cloudflare R2 (replaces base64 blobs inside Postgres).
       MEDIA_BUCKET: bindings.r2({ name: "guaranteed-tech-media" }),
-      // Optional later: HYPERDRIVE: bindings.hyperdrive({ id: "YOUR_HYPERDRIVE_CONFIG_ID" }),
+      // Cloudflare Hyperdrive edge pooling -> Neon Postgres (DB caching disabled for real-time stock/order accuracy).
+      HYPERDRIVE: bindings.hyperdrive({ id: "8fb511658474420faa32def3107fead3" }),
     },
   }),
 });
