@@ -125,13 +125,29 @@ export function getPaystackServerConfig(): PaystackServerConfig {
   };
 }
 
-export function getSmtpConfig() {
-  const host = (process.env.SMTP_HOST || "").trim();
-  const port = parseInt(process.env.SMTP_PORT || "465", 10);
-  const user = (process.env.SMTP_USER || "").trim();
-  const pass = (process.env.SMTP_PASS || "").trim();
+export type EmailProvider = "zeptomail" | "resend" | "smtp" | "none";
+
+export interface EmailDeliveryConfig {
+  configured: boolean;
+  provider: EmailProvider;
+  fromEmail: string;
+  adminAlertEmail: string;
+  zeptoMailToken: string;
+  zeptoMailApiUrl: string;
+  resendApiKey: string;
+  smtp: {
+    host: string;
+    port: number;
+    secure: boolean;
+    user: string;
+    pass: string;
+  };
+}
+
+export function getEmailConfig(): EmailDeliveryConfig {
   const fromEmail = (
     process.env.EMAIL_FROM ||
+    process.env.SMTP_USER ||
     process.env.NEXT_PUBLIC_SUPPORT_EMAIL ||
     "support@guaranteedtech.org"
   ).trim();
@@ -141,17 +157,63 @@ export function getSmtpConfig() {
     "support@guaranteedtech.org"
   ).trim();
 
-  const configured = Boolean(host && user && pass && !isPlaceholderKey(pass));
+  const rawZepto = (process.env.ZEPTOMAIL_TOKEN || "").trim();
+  const zeptoMailToken = rawZepto.replace(/^zoho-enczapikey\s+/i, "").trim();
+  const zeptoMailApiUrl = (
+    process.env.ZEPTOMAIL_API_URL ||
+    "https://api.zeptomail.com/v1.1/email"
+  ).trim();
+
+  const resendApiKey = (process.env.RESEND_API_KEY || "").trim();
+
+  const host = (process.env.SMTP_HOST || "smtp.zoho.com").trim();
+  const parsedPort = parseInt(process.env.SMTP_PORT || "465", 10);
+  const port = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 465;
+  const user = (process.env.SMTP_USER || process.env.EMAIL_FROM || "").trim();
+  const pass = (process.env.SMTP_PASS || "").trim();
+
+  const hasZepto = !isPlaceholderKey(zeptoMailToken);
+  const hasResend = !isPlaceholderKey(resendApiKey);
+  const hasSmtp = Boolean(host && user && !isPlaceholderKey(pass));
+
+  const provider: EmailProvider = hasZepto
+    ? "zeptomail"
+    : hasResend
+    ? "resend"
+    : hasSmtp
+    ? "smtp"
+    : "none";
 
   return {
-    configured,
-    host,
-    port,
-    secure: port === 465,
-    user,
-    pass,
+    configured: provider !== "none",
+    provider,
     fromEmail,
     adminAlertEmail,
+    zeptoMailToken: hasZepto ? zeptoMailToken : "",
+    zeptoMailApiUrl,
+    resendApiKey: hasResend ? resendApiKey : "",
+    smtp: {
+      host,
+      port,
+      secure: port === 465,
+      user,
+      pass: hasSmtp ? pass : "",
+    },
+  };
+}
+
+export function getSmtpConfig() {
+  const cfg = getEmailConfig();
+  return {
+    configured: cfg.configured,
+    provider: cfg.provider,
+    host: cfg.smtp.host,
+    port: cfg.smtp.port,
+    secure: cfg.smtp.secure,
+    user: cfg.smtp.user,
+    pass: cfg.smtp.pass,
+    fromEmail: cfg.fromEmail,
+    adminAlertEmail: cfg.adminAlertEmail,
   };
 }
 

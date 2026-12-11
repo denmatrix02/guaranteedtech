@@ -24,7 +24,8 @@ export async function POST(request: Request) {
 
   // 1. Mandatory Paystack-Signature verification on exact raw body
   const sigCheck = verifyPaystackWebhookSignature(rawBody, request.headers);
-  const signatureHeader = request.headers.get("paystack-signature") || null;
+  const signatureHeader =
+    request.headers.get("paystack-signature") || request.headers.get("x-paystack-signature") || null;
 
   let parsedPayload: any = null;
   try {

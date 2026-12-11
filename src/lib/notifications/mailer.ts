@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 import prisma from "@/lib/prisma";
-import { getSmtpConfig } from "@/lib/env";
+import { getEmailConfig, getSmtpConfig, type EmailProvider } from "@/lib/env";
 
 interface SendNotificationParams {
   orderId?: string | null;
@@ -12,19 +12,28 @@ interface SendNotificationParams {
   text: string;
 }
 
+export interface SendNotificationResult {
+  sent: boolean;
+  provider: EmailProvider;
+  messageId?: string | null;
+  reason?: string;
+}
+
 /**
- * Dispatches transactional emails via Zoho Mail / SMTP and persists every attempt
- * in NotificationLog. Never throws to interrupt payment/webhook execution and never
- * leaks sensitive payment credentials or full card/account identifiers.
+ * Dispatches transactional emails via Zoho ZeptoMail HTTP API (preferred on Cloudflare Workers),
+ * Resend HTTP API, or Zoho Mail SMTP, and persists every attempt in NotificationLog.
+ * Never throws to interrupt payment/webhook execution and never leaks sensitive credentials.
  */
-export async function sendNotificationEmail(params: SendNotificationParams) {
-  const smtp = getSmtpConfig();
+export async function sendNotificationEmail(
+  params: SendNotificationParams
+): Promise<SendNotificationResult> {
+  const cfg = getEmailConfig();
 
   if (!params.recipientEmail || !params.recipientEmail.includes("@")) {
-    return { sent: false, reason: "Invalid recipient email" };
+    return { sent: false, provider: cfg.provider, reason: "Invalid recipient email" };
   }
 
-  if (!smtp.configured) {
+  if (!cfg.configured) {
     await prisma.notificationLog
       .create({
         data: {
@@ -35,33 +44,113 @@ export async function sendNotificationEmail(params: SendNotificationParams) {
           eventType: params.eventType,
           subject: params.subject,
           status: "SKIPPED_UNCONFIGURED",
-          errorMessage: "SMTP_HOST / SMTP_USER / SMTP_PASS not configured in environment.",
+          errorMessage:
+            "Configure ZEPTOMAIL_TOKEN (recommended for Cloudflare Workers), RESEND_API_KEY, or SMTP_PASS in Cloudflare Worker Secrets.",
         },
       })
       .catch(() => {});
-    return { sent: false, reason: "SMTP not configured" };
+    return {
+      sent: false,
+      provider: "none",
+      reason: "Email transport not configured (set ZEPTOMAIL_TOKEN or SMTP_PASS).",
+    };
   }
 
   try {
-    const transporter = nodemailer.createTransport({
-      host: smtp.host,
-      port: smtp.port,
-      secure: smtp.secure,
-      auth: {
-        user: smtp.user,
-        pass: smtp.pass,
-      },
-      connectionTimeout: 8000,
-      socketTimeout: 10000,
-    });
+    let messageId: string | null = null;
 
-    const info = await transporter.sendMail({
-      from: `"Guaranteed Tech" <${smtp.fromEmail}>`,
-      to: params.recipientEmail,
-      subject: params.subject,
-      text: params.text,
-      html: params.html,
-    });
+    if (cfg.provider === "zeptomail") {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+      try {
+        const res = await fetch(cfg.zeptoMailApiUrl, {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            Authorization: `Zoho-enczapikey ${cfg.zeptoMailToken}`,
+          },
+          body: JSON.stringify({
+            from: {
+              address: cfg.fromEmail,
+              name: "Guaranteed Tech",
+            },
+            to: [
+              {
+                email_address: {
+                  address: params.recipientEmail,
+                },
+              },
+            ],
+            subject: params.subject,
+            htmlbody: params.html,
+            textbody: params.text,
+          }),
+          signal: controller.signal,
+        });
+        const data: any = await res.json().catch(() => null);
+        if (!res.ok) {
+          const detail =
+            data?.error?.details?.[0]?.message ||
+            data?.error?.message ||
+            data?.message ||
+            `HTTP ${res.status}`;
+          throw new Error(`ZeptoMail error: ${detail}`);
+        }
+        messageId = data?.data?.[0]?.message_id || data?.request_id || null;
+      } finally {
+        clearTimeout(timer);
+      }
+    } else if (cfg.provider === "resend") {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+      try {
+        const res = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${cfg.resendApiKey}`,
+          },
+          body: JSON.stringify({
+            from: `Guaranteed Tech <${cfg.fromEmail}>`,
+            to: [params.recipientEmail],
+            subject: params.subject,
+            html: params.html,
+            text: params.text,
+          }),
+          signal: controller.signal,
+        });
+        const data: any = await res.json().catch(() => null);
+        if (!res.ok) {
+          throw new Error(`Resend error: ${data?.message || `HTTP ${res.status}`}`);
+        }
+        messageId = data?.id || null;
+      } finally {
+        clearTimeout(timer);
+      }
+    } else {
+      const transporter = nodemailer.createTransport({
+        host: cfg.smtp.host,
+        port: cfg.smtp.port,
+        secure: cfg.smtp.secure,
+        auth: {
+          user: cfg.smtp.user,
+          pass: cfg.smtp.pass,
+        },
+        connectionTimeout: 8000,
+        socketTimeout: 10000,
+      });
+
+      const info = await transporter.sendMail({
+        from: `"Guaranteed Tech" <${cfg.fromEmail}>`,
+        to: params.recipientEmail,
+        subject: params.subject,
+        text: params.text,
+        html: params.html,
+      });
+      messageId = info.messageId || null;
+    }
 
     await prisma.notificationLog
       .create({
@@ -73,13 +162,19 @@ export async function sendNotificationEmail(params: SendNotificationParams) {
           eventType: params.eventType,
           subject: params.subject,
           status: "SENT",
-          providerMessageId: info.messageId || null,
+          providerMessageId: messageId,
         },
       })
       .catch(() => {});
 
-    return { sent: true, messageId: info.messageId };
+    return { sent: true, provider: cfg.provider, messageId };
   } catch (err: any) {
+    const baseReason = err?.message || "Email delivery failed";
+    const reason =
+      cfg.provider === "smtp" && cfg.smtp.port === 587
+        ? `${baseReason} (Hint: On Cloudflare Workers use SMTP_PORT=465 or Zoho ZeptoMail ZEPTOMAIL_TOKEN.)`
+        : baseReason;
+
     await prisma.notificationLog
       .create({
         data: {
@@ -90,12 +185,12 @@ export async function sendNotificationEmail(params: SendNotificationParams) {
           eventType: params.eventType,
           subject: params.subject,
           status: "FAILED",
-          errorMessage: (err?.message || "SMTP send error").slice(0, 300),
+          errorMessage: reason.slice(0, 300),
         },
       })
       .catch(() => {});
 
-    return { sent: false, reason: err?.message };
+    return { sent: false, provider: cfg.provider, reason };
   }
 }
 
@@ -205,5 +300,43 @@ export async function notifyRefundUpdate(params: {
     subject: `[Refund ${params.status}] ${params.orderNumber} — ${params.amountFormatted}`,
     text: `Refund ${params.refundReference} for order ${params.orderNumber} (${params.amountFormatted}) is ${params.status}.`,
     html: `<p>Refund <code>${params.refundReference}</code> for order <strong>${params.orderNumber}</strong> (${params.amountFormatted}) is <strong>${params.status}</strong>.</p>`,
+  });
+}
+
+export async function notifyCodOrderConfirmed(params: {
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerEmail: string;
+  amountFormatted: string;
+  deliveryState: string;
+  deliveryCity: string;
+}) {
+  const cfg = getEmailConfig();
+
+  await sendNotificationEmail({
+    orderId: params.orderId,
+    recipientEmail: params.customerEmail,
+    recipientType: "CUSTOMER",
+    eventType: "COD_ORDER_CONFIRMED",
+    subject: `Order Confirmed (Pay on Collection) — ${params.orderNumber} | Guaranteed Tech`,
+    text: `Hello ${params.customerName},\n\nYour GIG Station Pickup (Pay on Collection) order ${params.orderNumber} for ${params.amountFormatted} has been booked.\nDestination: ${params.deliveryCity}, ${params.deliveryState}.\n\nYou can inspect your items at the selected GIG Pickup Centre before completing payment.\nTrack your order at https://www.guaranteedtech.org/track-order\n\nGuaranteed Tech Support (support@guaranteedtech.org)`,
+    html: `<div style="font-family:sans-serif;max-width:560px;margin:auto;color:#1e293b;">
+      <h2 style="font-weight:500;color:#0f172a;">Order Confirmed &bull; Pay on Collection</h2>
+      <p>Hello ${params.customerName},</p>
+      <p>Your GIG Station Pickup order <strong>${params.orderNumber}</strong> totaling <strong>${params.amountFormatted}</strong> has been confirmed for <strong>${params.deliveryCity}, ${params.deliveryState}</strong>.</p>
+      <p>You may inspect your items at your selected GIG Pickup Centre before completing payment upon collection.</p>
+      <p style="font-size:12px;color:#64748b;">Track anytime at <a href="https://www.guaranteedtech.org/track-order">guaranteedtech.org/track-order</a> or contact <a href="mailto:support@guaranteedtech.org">support@guaranteedtech.org</a>.</p>
+    </div>`,
+  });
+
+  await sendNotificationEmail({
+    orderId: params.orderId,
+    recipientEmail: cfg.adminAlertEmail,
+    recipientType: "ADMIN",
+    eventType: "ADMIN_COD_ORDER_CONFIRMED",
+    subject: `[New COD Order] ${params.orderNumber} — ${params.amountFormatted}`,
+    text: `New GIG Pickup (Pay on Collection) order received.\nOrder: ${params.orderNumber}\nCustomer: ${params.customerName} (${params.customerEmail})\nDestination: ${params.deliveryCity}, ${params.deliveryState}\nAmount: ${params.amountFormatted}`,
+    html: `<p>New GIG Pickup (Pay on Collection) order <strong>${params.orderNumber}</strong> (${params.amountFormatted}) placed by ${params.customerName} for <strong>${params.deliveryCity}, ${params.deliveryState}</strong>.</p>`,
   });
 }

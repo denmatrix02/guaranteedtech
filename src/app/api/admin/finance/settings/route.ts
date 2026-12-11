@@ -5,7 +5,7 @@ import {
   FINANCIAL_ACTION_ROLES,
   FINANCIAL_VIEW_ROLES,
 } from "@/lib/adminAuth";
-import { getPaystackMode, maskSecretStatus } from "@/lib/env";
+import { getEmailConfig, getPaystackMode, maskSecretStatus } from "@/lib/env";
 import { getPaystackOperationalSettings } from "@/lib/paystack/settings";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +30,8 @@ export async function GET() {
       }),
     ]);
 
+    const emailCfg = getEmailConfig();
+
     return NextResponse.json({
       success: true,
       operations: ops,
@@ -38,7 +40,10 @@ export async function GET() {
         publicKeyStatus: maskSecretStatus(process.env.PAYSTACK_PUBLIC_KEY || process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY),
         secretKeyStatus: maskSecretStatus(process.env.PAYSTACK_SECRET_KEY),
         webhookSecretStatus: maskSecretStatus(process.env.PAYSTACK_WEBHOOK_SECRET || process.env.PAYMENT_WEBHOOK_SECRET),
-        smtpConfigured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS),
+        smtpConfigured: emailCfg.configured,
+        emailProvider: emailCfg.provider,
+        emailFrom: emailCfg.fromEmail,
+        adminAlertEmail: emailCfg.adminAlertEmail,
       },
       auditLogs,
       webhookLogs,

@@ -34,7 +34,7 @@ export default function TermsPage() {
           <section className="space-y-2">
             <h2 className="text-base font-normal text-slate-800">2. Delivery and Payment Terms</h2>
             <p>
-              The customer is only required to pay the delivery fee to GIG Logistics upfront, excluding the cost of the goods. Payment for the goods can be made after the customer has inspected and confirmed the items at the GIG Pickup centre.
+              GuaranteedTech offers two fulfillment options at checkout: <strong>GIG Pickup Centre</strong> (Pay on Collection after inspecting items at your chosen GIG Logistics station, or optional upfront online payment) and <strong>Home / Office Doorstep Delivery</strong> (requires upfront online payment via Paystack—Card, Bank Transfer, or USSD—before dispatch). All product prices and delivery fees are verified server-side in Naira (NGN) prior to payment confirmation.
             </p>
           </section>
 

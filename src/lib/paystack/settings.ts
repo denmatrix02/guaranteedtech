@@ -55,9 +55,9 @@ export async function getDeliveryPricingRules(): Promise<{
       const feeNaira = Number(gen.defaultDeliveryFee);
       const thresholdNaira = Number(gen.freeDeliveryThreshold);
       return {
-        deliveryFeeKobo: nairaToKobo(Number.isFinite(feeNaira) && feeNaira >= 0 ? feeNaira : 5000),
+        deliveryFeeKobo: nairaToKobo(Number.isFinite(feeNaira) && feeNaira >= 0 ? feeNaira : 4500),
         freeDeliveryThresholdKobo: nairaToKobo(
-          Number.isFinite(thresholdNaira) && thresholdNaira > 0 ? thresholdNaira : 1000000
+          Number.isFinite(thresholdNaira) && thresholdNaira > 0 ? thresholdNaira : 500000
         ),
       };
     }
@@ -65,7 +65,7 @@ export async function getDeliveryPricingRules(): Promise<{
     // Fallback below
   }
   return {
-    deliveryFeeKobo: nairaToKobo(5000),
-    freeDeliveryThresholdKobo: nairaToKobo(1000000),
+    deliveryFeeKobo: nairaToKobo(4500),
+    freeDeliveryThresholdKobo: nairaToKobo(500000),
   };
 }

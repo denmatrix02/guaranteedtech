@@ -35,34 +35,75 @@ export function verifyPaystackWebhookSignature(
   options?: {
     overrideWebhookSecret?: string;
     overridePreviousSecret?: string;
+    overrideSecretKey?: string;
     nowSeconds?: number;
     maxDriftSeconds?: number;
   }
 ): WebhookSignatureResult {
   let webhookSecret = options?.overrideWebhookSecret ?? "";
   let previousSecret = options?.overridePreviousSecret;
+  let apiSecretKey = options?.overrideSecretKey ?? "";
 
-  if (!options?.overrideWebhookSecret) {
+  if (!options?.overrideWebhookSecret || !options?.overrideSecretKey) {
     try {
       const cfg = getPaystackServerConfig();
-      webhookSecret = cfg.webhookSecret;
-      previousSecret = cfg.previousWebhookSecret;
+      if (!options?.overrideWebhookSecret) {
+        webhookSecret = cfg.webhookSecret;
+        previousSecret = cfg.previousWebhookSecret;
+      }
+      if (!options?.overrideSecretKey) {
+        apiSecretKey = cfg.secretKey;
+      }
     } catch {
-      webhookSecret = (
-        process.env.PAYSTACK_WEBHOOK_SECRET ||
-        process.env.PAYMENT_WEBHOOK_SECRET ||
-        ""
-      ).trim();
-      previousSecret = (process.env.PAYSTACK_WEBHOOK_SECRET_PREVIOUS || "").trim() || undefined;
+      if (!options?.overrideWebhookSecret) {
+        webhookSecret = (
+          process.env.PAYSTACK_WEBHOOK_SECRET ||
+          process.env.PAYMENT_WEBHOOK_SECRET ||
+          ""
+        ).trim();
+        previousSecret = (process.env.PAYSTACK_WEBHOOK_SECRET_PREVIOUS || "").trim() || undefined;
+      }
+      if (!options?.overrideSecretKey) {
+        apiSecretKey = (process.env.PAYSTACK_SECRET_KEY || "").trim();
+      }
     }
   }
 
   const modernHeader = headers.get("paystack-signature");
   if (!modernHeader) {
+    const legacyHeader = headers.get("x-paystack-signature");
+    if (!legacyHeader) {
+      return {
+        valid: false,
+        reason: "Missing required Paystack-Signature header.",
+        format: "none",
+      };
+    }
+
+    if (!apiSecretKey) {
+      return {
+        valid: false,
+        reason: "Server PAYSTACK_SECRET_KEY is not configured for legacy webhook signature verification.",
+        format: "legacy-x-paystack-signature",
+      };
+    }
+
+    const expectedLegacy = crypto
+      .createHmac("sha512", apiSecretKey)
+      .update(rawBody, "utf8")
+      .digest("hex");
+
+    if (constantTimeHexEqual(expectedLegacy, legacyHeader)) {
+      return {
+        valid: true,
+        format: "legacy-x-paystack-signature",
+      };
+    }
+
     return {
       valid: false,
-      reason: "Missing required Paystack-Signature header.",
-      format: "none",
+      reason: "Legacy x-paystack-signature mismatch.",
+      format: "legacy-x-paystack-signature",
     };
   }
 

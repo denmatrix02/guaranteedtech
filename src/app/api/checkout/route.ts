@@ -1,11 +1,12 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { nairaToKobo, koboToNaira } from "@/lib/money";
+import { nairaToKobo, koboToNaira, formatKoboAsNaira } from "@/lib/money";
 import { getPaystackMode } from "@/lib/env";
 import { initializePaystackTransaction } from "@/lib/paystack/client";
 import { releaseExpiredInventoryReservations } from "@/lib/paystack/fulfillment";
 import { getDeliveryPricingRules, getPaystackOperationalSettings } from "@/lib/paystack/settings";
+import { notifyCodOrderConfirmed } from "@/lib/notifications/mailer";
 import { createOrderAccessToken } from "@/lib/orderToken";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
@@ -329,6 +330,22 @@ export async function POST(request: Request) {
 
         return created;
       }, { maxWait: 10000, timeout: 25000 });
+
+      if (ops.notifyCustomerEmails || ops.notifyAdminEmails) {
+        try {
+          await notifyCodOrderConfirmed({
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            customerName: cleanName,
+            customerEmail: cleanEmail,
+            amountFormatted: formatKoboAsNaira(totalAmountKobo),
+            deliveryState: cleanState,
+            deliveryCity: cleanCity,
+          });
+        } catch {
+          // Never block checkout response if email dispatch fails
+        }
+      }
 
       const response = NextResponse.json({
         success: true,

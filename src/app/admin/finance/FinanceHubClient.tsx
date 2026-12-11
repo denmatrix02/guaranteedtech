@@ -176,6 +176,7 @@ export default function FinanceHubClient({
   const [webhookLogs, setWebhookLogs] = useState<any[]>([]);
   const [loadingSettings, setLoadingSettings] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
 
   const canPerformActions = ["SUPER_ADMIN", "FINANCE_ADMIN"].includes(currentUser.role);
 
@@ -608,6 +609,28 @@ export default function FinanceHubClient({
       }
     } finally {
       setSavingSettings(false);
+    }
+  };
+
+  const handleSendTestEmail = async () => {
+    setSendingTestEmail(true);
+    setBanner(null);
+    try {
+      const res = await fetch("/api/admin/finance/test-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json();
+      if (data.sent) {
+        notify("success", `Test email sent to ${data.to} via ${data.provider}.`);
+      } else {
+        notify("error", data.error || "Email transport is not configured yet.");
+      }
+    } catch {
+      notify("error", "Failed to reach test-email endpoint.");
+    } finally {
+      setSendingTestEmail(false);
     }
   };
 
@@ -1632,16 +1655,40 @@ export default function FinanceHubClient({
                           {envStatus.webhookSecretStatus || "Falls back to Secret Key"}
                         </span>
                       </div>
-                      <div className="flex justify-between p-2.5 bg-slate-50 rounded-lg">
-                        <span className="font-semibold text-slate-600">Zoho Mail SMTP</span>
-                        <span
-                          className={`font-semibold ${
-                            envStatus.smtpConfigured ? "text-emerald-700" : "text-amber-700"
-                          }`}
-                        >
-                          {envStatus.smtpConfigured ? "Configured" : "Pending SMTP_PASS"}
-                        </span>
+                      <div className="flex justify-between items-center p-2.5 bg-slate-50 rounded-lg gap-2">
+                        <span className="font-semibold text-slate-600">Zoho Email Delivery</span>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`font-semibold ${
+                              envStatus.smtpConfigured ? "text-emerald-700" : "text-amber-700"
+                            }`}
+                          >
+                            {envStatus.emailProvider === "zeptomail"
+                              ? "Configured (Zoho ZeptoMail API)"
+                              : envStatus.emailProvider === "resend"
+                              ? "Configured (Resend API)"
+                              : envStatus.smtpConfigured
+                              ? "Configured (Zoho Mail SMTP)"
+                              : "Pending ZEPTOMAIL_TOKEN or SMTP_PASS"}
+                          </span>
+                          {canPerformActions && (
+                            <button
+                              type="button"
+                              onClick={handleSendTestEmail}
+                              disabled={sendingTestEmail}
+                              className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-semibold text-slate-700 disabled:opacity-50 transition-colors"
+                            >
+                              {sendingTestEmail ? "Sending..." : "Send Test Email"}
+                            </button>
+                          )}
+                        </div>
                       </div>
+                      {envStatus.emailFrom && (
+                        <div className="flex justify-between p-2.5 bg-slate-50 rounded-lg">
+                          <span className="font-semibold text-slate-600">Sender / Alerts Email</span>
+                          <span className="font-mono text-slate-800">{envStatus.emailFrom}</span>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

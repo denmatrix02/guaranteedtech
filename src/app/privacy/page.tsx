@@ -39,9 +39,9 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-normal text-slate-800">3. Payment on Delivery Security</h2>
+            <h2 className="text-base font-normal text-slate-800">3. Online Payment (Paystack) &amp; Payment on Delivery Security</h2>
             <p>
-              Because our primary fulfillment model is nationwide Payment on Delivery, GuaranteedTech does not store your credit card or sensitive banking credentials on our web servers. Payments are completed safely upon doorstep or GIG station inspection via POS terminal or direct bank transfer.
+              Online payments (Card, Bank Transfer, and USSD) are processed directly through <strong>Paystack</strong>, a PCI-DSS compliant payment processor. GuaranteedTech never stores raw card numbers, CVV codes, or banking PINs on our web servers. Customers selecting GIG Pickup Centre may also complete Payment on Collection upon station inspection via POS terminal or direct bank transfer.
             </p>
           </section>
 

@@ -25,7 +25,7 @@ if (fs.existsSync(envPath)) {
 
 import prisma from "@/lib/prisma";
 import { nairaToKobo, koboToNaira, formatKoboAsNaira } from "@/lib/money";
-import { getPaystackServerConfig, getPaystackMode } from "@/lib/env";
+import { getEmailConfig, getPaystackServerConfig, getPaystackMode } from "@/lib/env";
 import { verifyPaystackWebhookSignature } from "@/lib/paystack/webhook";
 import {
   createOrderAccessToken,
@@ -173,6 +173,93 @@ async function runUnitTests() {
     assert.equal(verifyOrderAccessToken(rawToken, tokenHash), true);
     assert.equal(verifyOrderAccessToken(`${rawToken}tamper`, tokenHash), false);
     assert.equal(verifyOrderAccessToken(null, tokenHash), false);
+  });
+
+  await runCase("webhook: accepts valid legacy x-paystack-signature when Paystack-Signature is absent", () => {
+    const secretKey = "sk_test_legacy_webhook_unit_key";
+    const rawBody = JSON.stringify({ event: "charge.success", data: { reference: "GTC-LEGACY-1", amount: 250000 } });
+    const legacySig = crypto.createHmac("sha512", secretKey).update(rawBody, "utf8").digest("hex");
+
+    const res = verifyPaystackWebhookSignature(
+      rawBody,
+      new Headers({ "x-paystack-signature": legacySig }),
+      { overrideSecretKey: secretKey }
+    );
+    assert.equal(res.valid, true);
+    assert.equal(res.format, "legacy-x-paystack-signature");
+  });
+
+  await runCase("webhook: rejects tampered legacy x-paystack-signature and prevents modern-to-legacy downgrade", () => {
+    const secretKey = "sk_test_legacy_webhook_unit_key";
+    const webhookSecret = "whsec_modern_unit_secret";
+    const rawBody = JSON.stringify({ event: "charge.success", data: { reference: "GTC-LEGACY-2", amount: 250000 } });
+    const validLegacySig = crypto.createHmac("sha512", secretKey).update(rawBody, "utf8").digest("hex");
+
+    const tamperedLegacy = verifyPaystackWebhookSignature(
+      rawBody.replace("250000", "100"),
+      new Headers({ "x-paystack-signature": validLegacySig }),
+      { overrideSecretKey: secretKey }
+    );
+    assert.equal(tamperedLegacy.valid, false);
+    assert.equal(tamperedLegacy.format, "legacy-x-paystack-signature");
+
+    // Even if x-paystack-signature is valid, an invalid Paystack-Signature header must be rejected (no downgrade)
+    const downgradeAttempt = verifyPaystackWebhookSignature(
+      rawBody,
+      new Headers({
+        "paystack-signature": "t=1760000000,v1=whk_bad:deadbeef",
+        "x-paystack-signature": validLegacySig,
+      }),
+      {
+        overrideWebhookSecret: webhookSecret,
+        overrideSecretKey: secretKey,
+        nowSeconds: 1_760_000_005,
+      }
+    );
+    assert.equal(downgradeAttempt.valid, false);
+    assert.equal(downgradeAttempt.format, "paystack-signature");
+  });
+
+  await runCase("email: selects ZeptoMail > Resend > SMTP priority and ignores placeholder secrets", () => {
+    const saved = {
+      ZEPTOMAIL_TOKEN: process.env.ZEPTOMAIL_TOKEN,
+      RESEND_API_KEY: process.env.RESEND_API_KEY,
+      SMTP_HOST: process.env.SMTP_HOST,
+      SMTP_PORT: process.env.SMTP_PORT,
+      SMTP_USER: process.env.SMTP_USER,
+      SMTP_PASS: process.env.SMTP_PASS,
+      EMAIL_FROM: process.env.EMAIL_FROM,
+      ADMIN_ALERT_EMAIL: process.env.ADMIN_ALERT_EMAIL,
+    };
+
+    try {
+      process.env.ZEPTOMAIL_TOKEN = "your_key_here";
+      process.env.RESEND_API_KEY = "sample_resend";
+      process.env.SMTP_HOST = "smtp.zoho.com";
+      process.env.SMTP_PORT = "465";
+      process.env.SMTP_USER = "support@guaranteedtech.org";
+      process.env.SMTP_PASS = "placeholder_pass";
+      assert.equal(getEmailConfig().provider, "none");
+      assert.equal(getEmailConfig().configured, false);
+
+      process.env.SMTP_PASS = "real_smtp_app_pw";
+      assert.equal(getEmailConfig().provider, "smtp");
+      assert.equal(getEmailConfig().smtp.secure, true);
+
+      process.env.RESEND_API_KEY = "re_unit_test_123";
+      assert.equal(getEmailConfig().provider, "resend");
+
+      process.env.ZEPTOMAIL_TOKEN = "Zoho-enczapikey wSsVR60u_test_token";
+      const zeptoCfg = getEmailConfig();
+      assert.equal(zeptoCfg.provider, "zeptomail");
+      assert.equal(zeptoCfg.zeptoMailToken, "wSsVR60u_test_token");
+      assert.equal(zeptoCfg.configured, true);
+    } finally {
+      for (const [k, v] of Object.entries(saved)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
   });
 }
 
