@@ -35,7 +35,7 @@ export async function GET() {
       operations: ops,
       environmentStatus: {
         mode: getPaystackMode(),
-        publicKeyStatus: maskSecretStatus(process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || process.env.PAYSTACK_PUBLIC_KEY),
+        publicKeyStatus: maskSecretStatus(process.env.PAYSTACK_PUBLIC_KEY || process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY),
         secretKeyStatus: maskSecretStatus(process.env.PAYSTACK_SECRET_KEY),
         webhookSecretStatus: maskSecretStatus(process.env.PAYSTACK_WEBHOOK_SECRET || process.env.PAYMENT_WEBHOOK_SECRET),
         smtpConfigured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS),

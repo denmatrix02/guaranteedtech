@@ -36,11 +36,9 @@ export function getPublicPaystackConfig(): {
   configured: boolean;
 } {
   const mode = getPaystackMode();
-  const pk = (
-    process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY ||
-    process.env.PAYSTACK_PUBLIC_KEY ||
-    ""
-  ).trim();
+  const runtimePk = (process.env.PAYSTACK_PUBLIC_KEY || "").trim();
+  const buildPk = (process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || "").trim();
+  const pk = !isPlaceholderKey(runtimePk) ? runtimePk : buildPk;
 
   if (isPlaceholderKey(pk)) {
     return { mode, publicKey: null, configured: false };
@@ -62,11 +60,9 @@ export function getPublicPaystackConfig(): {
  */
 export function getPaystackServerConfig(): PaystackServerConfig {
   const mode = getPaystackMode();
-  const publicKey = (
-    process.env.PAYSTACK_PUBLIC_KEY ||
-    process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY ||
-    ""
-  ).trim();
+  const runtimePk = (process.env.PAYSTACK_PUBLIC_KEY || "").trim();
+  const buildPk = (process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || "").trim();
+  const publicKey = !isPlaceholderKey(runtimePk) ? runtimePk : buildPk;
   const secretKey = (process.env.PAYSTACK_SECRET_KEY || "").trim();
   const webhookSecret = (
     process.env.PAYSTACK_WEBHOOK_SECRET ||
