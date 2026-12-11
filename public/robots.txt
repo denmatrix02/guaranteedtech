@@ -1,0 +1,42 @@
+# GuaranteedTech robots.txt
+User-agent: *
+Allow: /
+Allow: /api/media/
+Disallow: /shop?*
+Disallow: /admin
+Disallow: /admin/
+Disallow: /account
+Disallow: /account/
+Disallow: /cart
+Disallow: /checkout
+Disallow: /checkout/
+Disallow: /wishlist
+Disallow: /orders
+Disallow: /orders/
+Disallow: /track-order
+Disallow: /api/
+
+# Block AI training & aggressive scraper crawlers
+User-agent: GPTBot
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: SERankingBacklinksBot
+Disallow: /
+
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: SemrushBot
+Disallow: /

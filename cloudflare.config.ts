@@ -8,23 +8,34 @@ export default defineConfig({
     compatibilityFlags: ["nodejs_compat"],
     observability: {
       enabled: true,
-      headSamplingRate: 1,
+      headSamplingRate: 0.2,
       logs: {
         enabled: true,
-        headSamplingRate: 1,
+        headSamplingRate: 0.2,
         invocationLogs: true,
         persist: true,
       },
       traces: {
         enabled: true,
-        headSamplingRate: 1,
+        headSamplingRate: 0.1,
         persist: true,
       },
     },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+      runWorkerFirst: [
+        "/*",
+        "!/_next/static/*",
+        "!/*/_next/static/*",
+        "!/robots.txt",
+        "!/favicon.ico",
+        "!/favicon.png",
+        "!/apple-touch-icon.png",
+        "!/og-image.jpg",
+        "!/og-image.png",
+        "!/images/*",
+      ],
     },
     env: {
       ASSETS: bindings.assets(),
