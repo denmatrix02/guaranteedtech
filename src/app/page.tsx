@@ -662,7 +662,7 @@ export default async function HomePage() {
             <div className="flex-1 h-3 bg-[repeating-linear-gradient(45deg,#E2E8F0,#E2E8F0_1px,transparent_1px,transparent_4px)] opacity-70"></div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2">
             {instagramItems.map((item: any) => (
               <a
                 key={item.id}
@@ -670,7 +670,7 @@ export default async function HomePage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 title={`${item.title} — View on Instagram`}
-                className="relative aspect-square overflow-hidden rounded bg-slate-100 group border border-slate-100 block"
+                className="relative w-full aspect-square max-h-[340px] overflow-hidden rounded bg-slate-100 group border border-slate-100 block"
                 itemScope
                 itemType="https://schema.org/ImageObject"
               >
