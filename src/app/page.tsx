@@ -145,7 +145,39 @@ export default async function HomePage() {
 
   // Helper to resolve curated products or fallback
   const allDbPool = [...dbProducts, ...bestSellerDbProducts, ...featuredDbProducts];
-  const uniqueDbProducts = Array.from(new Map(allDbPool.map((p) => [p.id, p])).values());
+  const uniqueProductMap = new Map(allDbPool.map((p: any) => [p.id, p]));
+
+  // Fetch any admin-curated product IDs that fell outside the initial query window
+  const allCuratedIds = Array.from(
+    new Set(
+      [
+        bestSellersConfig.productIds,
+        featuredConfig.productIds,
+        latestConfig.productIds,
+        bestReviewedConfig.productIds,
+        onSaleConfig.productIds,
+      ]
+        .filter((ids): ids is string[] => Array.isArray(ids))
+        .flat()
+        .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
+    )
+  );
+  const missingCuratedIds = allCuratedIds.filter((id) => !uniqueProductMap.has(id));
+  if (missingCuratedIds.length > 0) {
+    const missingProducts = await prisma.product.findMany({
+      where: { id: { in: missingCuratedIds }, isPublished: true, isArchived: false },
+      include: {
+        brand: true,
+        category: true,
+        images: { orderBy: { displayOrder: "asc" } },
+        reviews: { where: { isApproved: true }, select: { rating: true } },
+      },
+    });
+    for (const mp of missingProducts) {
+      uniqueProductMap.set(mp.id, mp);
+    }
+  }
+  const uniqueDbProducts = Array.from(uniqueProductMap.values());
 
   const resolveCuratedOrFallback = (
     curatedIds: string[] | undefined,
@@ -154,13 +186,35 @@ export default async function HomePage() {
   ) => {
     if (curatedIds && Array.isArray(curatedIds) && curatedIds.length > 0) {
       const curated = curatedIds
-        .map((id) => uniqueDbProducts.find((p) => p.id === id))
+        .map((id) => uniqueProductMap.get(id))
         .filter(Boolean);
       if (curated.length > 0) {
         return curated.slice(0, limit);
       }
     }
     return fallbackList.slice(0, limit);
+  };
+
+  // Preserve primary items in order and pad up to `limit` without duplicates (preferring IN_STOCK items)
+  const fillUpToLimit = (primaryList: any[], fallbackPool: any[], limit: number) => {
+    const result: any[] = [];
+    const seen = new Set<string>();
+    const pushUnique = (item: any) => {
+      if (!item || !item.id || seen.has(item.id) || result.length >= limit) return;
+      seen.add(item.id);
+      result.push(item);
+    };
+
+    for (const item of primaryList) pushUnique(item);
+    if (result.length < limit) {
+      for (const item of fallbackPool) {
+        if (item?.availabilityStatus === "IN_STOCK") pushUnique(item);
+      }
+    }
+    if (result.length < limit) {
+      for (const item of fallbackPool) pushUnique(item);
+    }
+    return result.slice(0, limit);
   };
 
   // Best Sellers (Curated IDs or Ranked by Actual Sales Records)
@@ -198,7 +252,7 @@ export default async function HomePage() {
     featuredDbProducts.length > 0 ? featuredDbProducts : dbProducts.filter((p: any) => p.isFeatured),
     3
   );
-  const featuredItems = (resolvedFeatured.length > 0 ? resolvedFeatured : dbProducts.slice(0, 3)).map((p: any) => ({
+  const featuredItems = fillUpToLimit(resolvedFeatured, [...sortedBySales, ...dbProducts], 3).map((p: any) => ({
     name: p.name,
     price: p.basePrice,
     image: p.images?.[0]?.url || "/images/ui/bestseller_2.jpg",
@@ -210,7 +264,7 @@ export default async function HomePage() {
     dbProducts, // sorted by createdAt desc by default
     3
   );
-  const latestItems = (resolvedLatest.length > 0 ? resolvedLatest : dbProducts.slice(0, 3)).map((p: any) => ({
+  const latestItems = fillUpToLimit(resolvedLatest, dbProducts, 3).map((p: any) => ({
     name: p.name,
     price: p.basePrice,
     image: p.images?.[0]?.url || "/images/ui/bestseller_1.jpg",
@@ -222,7 +276,11 @@ export default async function HomePage() {
     dbProducts.filter((p: any) => p.bestReviewed || (p.reviews && p.reviews.length > 0)),
     3
   );
-  const bestReviewedItems = (resolvedBestReviewed.length > 0 ? resolvedBestReviewed : dbProducts.slice(3, 6)).map((p: any) => ({
+  const bestReviewedItems = fillUpToLimit(
+    resolvedBestReviewed,
+    [...dbProducts.slice(3), ...dbProducts],
+    3
+  ).map((p: any) => ({
     name: p.name,
     price: p.basePrice,
     image: p.images?.[0]?.url || "/images/ui/bestseller_3.jpg",
@@ -234,7 +292,11 @@ export default async function HomePage() {
     dbProducts.filter((p: any) => p.onSale || (p.discountPercent && p.discountPercent > 0)),
     3
   );
-  const onSaleItems = (resolvedOnSale.length > 0 ? resolvedOnSale : dbProducts.slice(6, 9)).map((p: any) => ({
+  const onSaleItems = fillUpToLimit(
+    resolvedOnSale,
+    [...dbProducts.slice(6), ...dbProducts],
+    3
+  ).map((p: any) => ({
     name: p.name,
     price: p.basePrice,
     image: p.images?.[0]?.url || "/images/ui/bestseller_4.jpg",
