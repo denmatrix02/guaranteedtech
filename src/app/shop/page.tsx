@@ -273,6 +273,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
             {rawCategory && (
               <Link
                 href={buildShopHref({ category: null, brand: null })}
+                prefetch={false}
+                rel="nofollow"
                 className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-amber-50 text-amber-900 text-xs font-light border border-amber-200 hover:bg-amber-100 transition-colors"
                 title="Remove category filter"
               >
@@ -287,6 +289,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                 <Link
                   key={b}
                   href={buildShopHref({ brand: remaining.length > 0 ? remaining : null })}
+                  prefetch={false}
+                  rel="nofollow"
                   className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-slate-50 text-slate-700 text-xs font-light border border-slate-200 hover:bg-slate-100 transition-colors"
                   title="Remove brand filter"
                 >
@@ -301,6 +305,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                 <Link
                   key={c}
                   href={buildShopHref({ condition: remaining.length > 0 ? remaining : null })}
+                  prefetch={false}
+                  rel="nofollow"
                   className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-slate-50 text-slate-700 text-xs font-light border border-slate-200 hover:bg-slate-100 transition-colors"
                   title="Remove condition filter"
                 >
@@ -312,6 +318,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
             {(minPrice !== undefined || maxPrice !== undefined) && (
               <Link
                 href={buildShopHref({ minPrice: null, maxPrice: null })}
+                prefetch={false}
+                rel="nofollow"
                 className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-slate-50 text-slate-700 text-xs font-light border border-slate-200 hover:bg-slate-100 transition-colors"
                 title="Remove price filter"
               >
@@ -321,6 +329,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
             )}
             <Link
               href="/shop"
+              prefetch={false}
+              rel="nofollow"
               className="text-xs font-light text-red-500 hover:underline ml-auto flex items-center gap-1"
             >
               <X className="w-3.5 h-3.5" /> Clear All Filters
@@ -352,7 +362,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                 <li>
                   <Link
                     href={buildShopHref({ category: null, brand: null })}
-                    prefetch={true}
+                    prefetch={false}
+                    rel="nofollow"
                     className={`block px-2.5 py-1.5 rounded font-light transition-colors ${
                       !rawCategory
                         ? "bg-[#FFB200] text-white font-normal"
@@ -371,7 +382,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                     <li key={cat.slug}>
                       <Link
                         href={buildShopHref({ category: cat.slug, brand: null })}
-                        prefetch={true}
+                        prefetch={false}
+                        rel="nofollow"
                         className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded font-light transition-colors ${
                           isSelected
                             ? "bg-[#FFB200] text-white font-normal"
@@ -431,7 +443,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                       <Link
                         key={b.slug}
                         href={buildShopHref({ brand: newBrands.length > 0 ? newBrands : null })}
-                        prefetch={true}
+                        prefetch={false}
+                        rel="nofollow"
                         className="flex items-center justify-between text-xs font-light text-slate-600 hover:text-slate-900 py-0.5 group"
                       >
                         <span className={isChecked ? "font-normal text-amber-600" : ""}>
@@ -474,7 +487,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                       href={buildShopHref({
                         condition: nextConditions.length > 0 ? nextConditions : null,
                       })}
-                      prefetch={true}
+                      prefetch={false}
+                      rel="nofollow"
                       className={`block px-2.5 py-1.5 rounded font-light transition-colors ${
                         isSelected
                           ? "bg-slate-900 text-white font-normal"
@@ -504,7 +518,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                         minPrice: isRangeActive ? null : range.min ?? null,
                         maxPrice: isRangeActive ? null : range.max ?? null,
                       })}
-                      prefetch={true}
+                      prefetch={false}
+                      rel="nofollow"
                       className={`block px-2.5 py-1.5 rounded transition-colors font-light ${
                         isRangeActive
                           ? "bg-amber-100/70 text-amber-900 font-normal border border-amber-300/60"
