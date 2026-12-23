@@ -826,8 +826,13 @@ export function ProductFormClient({
 
     try {
       const hasBrand = isCustomBrand ? Boolean(customBrandName.trim()) : Boolean(brandId);
-      if (!name || !sku || !hasBrand || !categoryId || !basePrice) {
-        throw new Error("Please complete the required basic details, Brand (select or custom), and selling price.");
+      if (!name.trim() || !sku.trim() || !hasBrand || !categoryId) {
+        setActiveTab("basic");
+        throw new Error("Please complete Product Name, SKU, Brand, and Category in Basic Info before saving.");
+      }
+      if (!basePrice || Number(basePrice) <= 0) {
+        setActiveTab("pricing");
+        throw new Error("Please enter a valid Selling Price in Pricing before saving.");
       }
 
       const totalBranch = (parseInt(azikiweStock, 10) || 0) + (parseInt(asaRoadStock, 10) || 0);
@@ -928,27 +933,27 @@ export function ProductFormClient({
   ];
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 font-sans">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4 sm:space-y-6 font-sans pb-24 lg:pb-8">
       {/* Top action bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded border border-[#EBEBEB]">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-lg border border-[#EBEBEB]">
+        <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/admin/products"
-            className="p-2 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors"
+            className="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center shrink-0 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
-          <div>
-            <h2 className="text-sm font-normal text-slate-800 uppercase tracking-wide">
+          <div className="min-w-0">
+            <h2 className="text-sm font-normal text-slate-800 uppercase tracking-wide truncate">
               {isEdit ? `Edit: ${initialProduct?.name}` : "Create New Product"}
             </h2>
-            <span className="text-[11px] font-extralight text-slate-400">
+            <span className="text-[11px] font-extralight text-slate-400 block truncate">
               {isEdit ? `SKU: ${initialProduct?.sku}` : "Add certified computing system to catalog"}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Cloud Autosave Indicator */}
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-light border border-slate-200 bg-slate-50">
             {saveStatus === "saving" && (
@@ -960,7 +965,7 @@ export function ProductFormClient({
             {saveStatus === "saved" && (
               <span className="flex items-center gap-1.5 text-emerald-700 font-normal">
                 <Check className="w-3 h-3 text-emerald-600" />
-                <span>Saved to cloud {lastSavedAt ? `(${lastSavedAt})` : ""}</span>
+                <span>Saved {lastSavedAt ? `(${lastSavedAt})` : "to cloud"}</span>
               </span>
             )}
             {saveStatus === "offline" && (
@@ -985,17 +990,17 @@ export function ProductFormClient({
 
           <Link
             href="/admin/products"
-            className="px-4 py-2 border border-slate-200 text-slate-600 hover:text-slate-900 rounded-full text-xs font-light tracking-wider uppercase transition-colors"
+            className="hidden sm:inline-flex px-4 py-2 border border-slate-200 text-slate-600 hover:text-slate-900 rounded-full text-xs font-light tracking-wider uppercase transition-colors"
           >
             Cancel
           </Link>
 
-          {/* Manual Save as Draft Button */}
+          {/* Manual Save as Draft Button (Desktop top bar) */}
           <button
             type="button"
             onClick={handleSaveAsDraft}
             disabled={isSavingDraftManual || isSubmitting}
-            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-normal text-xs uppercase tracking-[0.14em] rounded-full flex items-center gap-1.5 border border-slate-300 transition-colors cursor-pointer"
+            className="hidden lg:inline-flex px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-normal text-xs uppercase tracking-[0.14em] rounded-full items-center gap-1.5 border border-slate-300 transition-colors cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5 text-slate-500" />
             {isSavingDraftManual ? "Saving Draft..." : "Save Draft"}
@@ -1004,7 +1009,7 @@ export function ProductFormClient({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-6 py-2 bg-[#FFB200] hover:bg-[#FFA500] text-slate-950 font-normal text-xs uppercase tracking-[0.14em] rounded-full flex items-center gap-2 shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+            className="hidden lg:inline-flex px-6 py-2 bg-[#FFB200] hover:bg-[#FFA500] text-slate-950 font-normal text-xs uppercase tracking-[0.14em] rounded-full items-center gap-2 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Save className="w-4 h-4" />
             {isSubmitting ? "Saving System..." : isEdit ? "Update Product" : "Publish Product"}
@@ -1014,7 +1019,7 @@ export function ProductFormClient({
 
       {/* Manual Save Draft Toast Banner */}
       {draftToastMessage && (
-        <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded text-xs flex items-center justify-between shadow-2xs">
+        <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded text-xs flex items-center justify-between shadow-sm">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
             <span>{draftToastMessage}</span>
@@ -1064,10 +1069,54 @@ export function ProductFormClient({
         </div>
       )}
 
-      {/* Navigation Tabs (Smooth Touch Horizontal Scrolling on Mobile) */}
+      {/* Mobile Collapsible Section Switcher (< lg) */}
+      <div className="lg:hidden bg-white p-3 rounded-lg border border-[#EBEBEB] space-y-2">
+        <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">
+          Product Section
+        </label>
+        <select
+          value={activeTab}
+          onChange={(e) => setActiveTab(e.target.value)}
+          className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-md text-base text-slate-900 font-normal focus:outline-none focus:border-[#FFB200]"
+        >
+          {tabs.map((tab) => (
+            <option key={tab.id} value={tab.id}>
+              {tab.label}
+            </option>
+          ))}
+        </select>
+        <div className="flex items-center justify-between pt-1 text-[11px] text-slate-500">
+          <button
+            type="button"
+            disabled={tabs.findIndex((t) => t.id === activeTab) === 0}
+            onClick={() => {
+              const i = tabs.findIndex((t) => t.id === activeTab);
+              if (i > 0) setActiveTab(tabs[i - 1].id);
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-slate-200 disabled:opacity-35"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" /> Prev
+          </button>
+          <span>
+            {tabs.findIndex((t) => t.id === activeTab) + 1} / {tabs.length}
+          </span>
+          <button
+            type="button"
+            disabled={tabs.findIndex((t) => t.id === activeTab) === tabs.length - 1}
+            onClick={() => {
+              const i = tabs.findIndex((t) => t.id === activeTab);
+              if (i < tabs.length - 1) setActiveTab(tabs[i + 1].id);
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-slate-200 disabled:opacity-35"
+          >
+            Next <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Desktop Navigation Tabs (lg+) */}
       <div
-        className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2 pt-2 rounded-t scroll-smooth"
-        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        className="hidden lg:flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2 pt-2 rounded-t scroll-smooth no-scrollbar"
       >
         {tabs.map((tab) => (
           <button
@@ -1834,7 +1883,7 @@ export function ProductFormClient({
             <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">
               Or Add Image via Web URL(s)
             </label>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={newImageUrl}
@@ -1845,13 +1894,13 @@ export function ProductFormClient({
                     handleAddImage();
                   }
                 }}
-                placeholder="Paste URL or multiple URLs separated by commas/newlines (leave empty to browse files)"
-                className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded text-xs text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                placeholder="Paste URL(s) separated by commas/newlines (empty = browse files)"
+                className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded text-base sm:text-xs text-slate-800 focus:outline-none focus:border-[#FFB200]"
               />
               <button
                 type="button"
                 onClick={handleAddImage}
-                className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs uppercase tracking-wider font-normal flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full sm:w-auto min-h-[42px] px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs uppercase tracking-wider font-normal flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Image
@@ -2183,13 +2232,13 @@ export function ProductFormClient({
                       value={spec.value}
                       onChange={(e) => handleSpecChange(idx, "value", e.target.value)}
                       placeholder="Value (e.g. 16GB DDR5 4800MHz)"
-                      className="flex-1 w-full px-3 py-1.5 bg-white sm:bg-slate-50 border border-slate-200 rounded text-xs text-slate-800 min-w-0"
+                      className="flex-1 w-full px-3 py-2 sm:py-1.5 bg-white sm:bg-slate-50 border border-slate-200 rounded text-base sm:text-xs text-slate-800 min-w-0"
                     />
                     <button
                       type="button"
                       disabled={idx === 0}
                       onClick={() => handleMoveSpecUp(idx)}
-                      className="p-1.5 text-slate-400 hover:text-slate-800 disabled:opacity-20 rounded transition-colors flex-shrink-0 cursor-pointer"
+                      className="w-9 h-9 sm:w-auto sm:h-auto sm:p-1.5 flex items-center justify-center border border-slate-200 sm:border-0 text-slate-500 hover:text-slate-800 disabled:opacity-25 rounded transition-colors flex-shrink-0 cursor-pointer"
                       title="Move spec up"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
@@ -2198,7 +2247,7 @@ export function ProductFormClient({
                       type="button"
                       disabled={idx === specifications.length - 1}
                       onClick={() => handleMoveSpecDown(idx)}
-                      className="p-1.5 text-slate-400 hover:text-slate-800 disabled:opacity-20 rounded transition-colors flex-shrink-0 cursor-pointer"
+                      className="w-9 h-9 sm:w-auto sm:h-auto sm:p-1.5 flex items-center justify-center border border-slate-200 sm:border-0 text-slate-500 hover:text-slate-800 disabled:opacity-25 rounded transition-colors flex-shrink-0 cursor-pointer"
                       title="Move spec down"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
@@ -2206,7 +2255,7 @@ export function ProductFormClient({
                     <button
                       type="button"
                       onClick={() => handleRemoveSpecRow(idx)}
-                      className="p-1.5 text-slate-400 hover:text-red-600 rounded transition-colors flex-shrink-0 cursor-pointer"
+                      className="w-9 h-9 sm:w-auto sm:h-auto sm:p-1.5 flex items-center justify-center border border-red-200 sm:border-0 text-red-500 hover:text-red-700 rounded transition-colors flex-shrink-0 cursor-pointer"
                       title="Remove spec row"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -2471,6 +2520,27 @@ export function ProductFormClient({
           </div>
         </div>
       )}
+
+      {/* Sticky Mobile Bottom Save Bar (< lg) */}
+      <div className="lg:hidden fixed bottom-16 inset-x-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-3 py-2.5 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] flex items-center gap-2">
+        <button
+          type="button"
+          onClick={handleSaveAsDraft}
+          disabled={isSavingDraftManual || isSubmitting}
+          className="min-h-[44px] px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
+        >
+          <FileText className="w-3.5 h-3.5" />
+          <span>{isSavingDraftManual ? "Saving..." : "Draft"}</span>
+        </button>
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="flex-1 min-h-[44px] px-4 bg-[#FFB200] hover:bg-[#FFA500] text-slate-950 rounded-lg text-xs font-medium uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+        >
+          <Save className="w-4 h-4" />
+          <span>{isSubmitting ? "Saving..." : isEdit ? "Update Product" : "Publish Product"}</span>
+        </button>
+      </div>
     </form>
   );
 }

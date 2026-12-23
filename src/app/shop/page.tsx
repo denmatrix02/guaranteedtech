@@ -9,6 +9,7 @@ import {
   OFFICIAL_CATEGORIES,
 } from "@/lib/categories";
 import { ProductCard } from "@/components/ui/ProductCard";
+import { ShopControlsClient } from "@/components/shop/ShopControlsClient";
 import { formatNaira } from "@/lib/currency";
 import { Filter, X, SlidersHorizontal, ArrowUpDown } from "lucide-react";
 
@@ -19,6 +20,8 @@ interface ShopPageProps {
     condition?: string | string[];
     minPrice?: string;
     maxPrice?: string;
+    availability?: string;
+    q?: string;
     sort?: string;
     usage?: string | string[];
   }>;
@@ -49,6 +52,9 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
 
   const minPrice = params.minPrice ? parseFloat(params.minPrice) : undefined;
   const maxPrice = params.maxPrice ? parseFloat(params.maxPrice) : undefined;
+  const availability: "in_stock" | "all" =
+    params.availability === "in_stock" ? "in_stock" : "all";
+  const rawQuery = (params.q || "").trim();
   const sort = (params.sort as any) || "featured";
 
   const rawCategory = params.category?.trim();
@@ -63,6 +69,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
       condition: conditionList as any,
       minPrice,
       maxPrice,
+      availability,
+      q: rawQuery || undefined,
       sort,
     }),
     prisma.category.findMany({
@@ -164,6 +172,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     condition?: string[] | null;
     minPrice?: number | null;
     maxPrice?: number | null;
+    availability?: "in_stock" | "all" | null;
+    q?: string | null;
     sort?: string | null;
   }) => {
     const q = new URLSearchParams();
@@ -172,13 +182,17 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     const nextCondition = overrides.condition === undefined ? conditionList : overrides.condition;
     const nextMin = overrides.minPrice === undefined ? minPrice : overrides.minPrice;
     const nextMax = overrides.maxPrice === undefined ? maxPrice : overrides.maxPrice;
+    const nextAvail = overrides.availability === undefined ? availability : overrides.availability;
+    const nextQ = overrides.q === undefined ? rawQuery : overrides.q;
     const nextSort = overrides.sort === undefined ? sort : overrides.sort;
 
+    if (nextQ) q.set("q", nextQ);
     if (nextCategory) q.set("category", nextCategory);
     if (nextBrand) nextBrand.forEach((b) => q.append("brand", b));
     if (nextCondition) nextCondition.forEach((c) => q.append("condition", c));
     if (nextMin !== undefined && nextMin !== null) q.set("minPrice", nextMin.toString());
     if (nextMax !== undefined && nextMax !== null) q.set("maxPrice", nextMax.toString());
+    if (nextAvail === "in_stock") q.set("availability", "in_stock");
     if (nextSort && nextSort !== "featured") q.set("sort", nextSort);
 
     const qs = q.toString();
@@ -186,18 +200,20 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   };
 
   const hasActiveFilters =
+    Boolean(rawQuery) ||
     Boolean(rawCategory) ||
     Boolean(brandList?.length) ||
     Boolean(conditionList?.length) ||
     minPrice !== undefined ||
-    maxPrice !== undefined;
+    maxPrice !== undefined ||
+    availability === "in_stock";
 
   return (
-    <div className="bg-white min-h-screen py-8 border-t border-slate-100">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
+    <div className="bg-white min-h-screen py-2.5 sm:py-8 border-t border-slate-100">
+      <div className="max-w-[1240px] mx-auto px-3 sm:px-6">
         {/* Breadcrumb & Title */}
-        <div className="mb-6">
-          <nav className="flex items-center gap-2 text-xs font-light text-slate-400 mb-2">
+        <div className="mb-2 sm:mb-6">
+          <nav className="hidden lg:flex items-center gap-2 text-xs font-light text-slate-400 mb-1.5">
             <Link href="/" prefetch={true} className="hover:text-slate-800 transition-colors">
               Home
             </Link>
@@ -208,27 +224,30 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                   Shop
                 </Link>
                 <span>/</span>
-                <span className="text-slate-800 font-normal">{pageTitle}</span>
+                <span className="text-slate-800 font-normal truncate">{pageTitle}</span>
               </>
             ) : (
               <span className="text-slate-800 font-normal">Shop All Products</span>
             )}
           </nav>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 sm:gap-3">
             <div>
-              <h1 className="text-xl sm:text-2xl font-light text-slate-800 tracking-wide uppercase">
+              <h1 className="text-base sm:text-2xl font-light text-slate-800 tracking-wide uppercase truncate">
                 {pageTitle}
               </h1>
-              <p className="text-xs font-extralight text-slate-400 mt-1">
-                Showing {products.length} {products.length === 1 ? "system" : "systems"} available in stock
-                {pageDescription ? ` • ${pageDescription}` : ""}
+              <p className="text-[11px] sm:text-xs font-extralight text-slate-500 mt-0.5">
+                Showing {products.length} {products.length === 1 ? "product" : "products"}
+                {availability === "in_stock" ? " in stock" : ""}
+                {rawQuery ? ` matching "${rawQuery}"` : ""}
+                {pageDescription ? <span className="hidden sm:inline"> • {pageDescription}</span> : null}
               </p>
             </div>
 
-            {/* Sorting Dropdown */}
-            <div className="flex items-center gap-3">
+            {/* Desktop Sorting Dropdown (mobile uses sticky toolbar in ShopControlsClient) */}
+            <div className="hidden lg:flex items-center gap-3">
               <form method="GET" action="/shop" className="flex items-center gap-2">
+                {rawQuery && <input type="hidden" name="q" value={rawQuery} />}
                 {rawCategory && <input type="hidden" name="category" value={rawCategory} />}
                 {brandList?.map((b) => (
                   <input key={b} type="hidden" name="brand" value={b} />
@@ -238,6 +257,9 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                 ))}
                 {minPrice !== undefined && <input type="hidden" name="minPrice" value={minPrice} />}
                 {maxPrice !== undefined && <input type="hidden" name="maxPrice" value={maxPrice} />}
+                {availability === "in_stock" && (
+                  <input type="hidden" name="availability" value="in_stock" />
+                )}
 
                 <label htmlFor="sort" className="text-xs font-light text-slate-500 flex items-center gap-1">
                   <ArrowUpDown className="w-3 h-3 stroke-[1.5]" /> Sort:
@@ -266,10 +288,50 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
           </div>
         </div>
 
-        {/* Active Filter Chips */}
+        {/* Mobile & Desktop Search Bar + Category Shortcuts + Mobile Filter Sheet */}
+        <ShopControlsClient
+          categories={sidebarCategories}
+          brands={dynamicBrands}
+          conditions={filterConfig.conditions}
+          budgetRanges={filterConfig.budgetRanges}
+          totalCount={products.length}
+          activeQuery={rawQuery}
+          activeCategory={rawCategory || null}
+          activeBrands={brandList || []}
+          activeConditions={conditionList || []}
+          activeMinPrice={minPrice}
+          activeMaxPrice={maxPrice}
+          activeAvailability={availability}
+          activeSort={sort}
+        />
+
+        {/* Active Filter Chips (Desktop only — mobile keeps count inside the single Filters icon button so products stay at the top) */}
         {hasActiveFilters && (
-          <div className="flex flex-wrap items-center gap-2 mb-6 p-3 bg-white rounded border border-[#EBEBEB]">
+          <div className="hidden lg:flex flex-wrap items-center gap-2 mb-5 p-3 bg-white rounded-lg border border-[#EBEBEB]">
             <span className="text-xs font-light text-slate-700">Active Filters:</span>
+            {rawQuery && (
+              <Link
+                href={buildShopHref({ q: null })}
+                prefetch={false}
+                rel="nofollow"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-100 text-slate-800 text-xs font-light border border-slate-200 hover:bg-slate-200 transition-colors"
+                title="Clear search query"
+              >
+                <span>&ldquo;{rawQuery}&rdquo;</span>
+                <X className="w-3 h-3 text-slate-500" />
+              </Link>
+            )}
+            {availability === "in_stock" && (
+              <Link
+                href={buildShopHref({ availability: "all" })}
+                prefetch={false}
+                rel="nofollow"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 text-xs font-light border border-emerald-200 hover:bg-emerald-100 transition-colors"
+              >
+                <span>In Stock Only</span>
+                <X className="w-3 h-3 text-emerald-600" />
+              </Link>
+            )}
             {rawCategory && (
               <Link
                 href={buildShopHref({ category: null, brand: null })}
@@ -338,19 +400,39 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
           </div>
         )}
 
-        {/* Main Catalog Layout: Sidebar + Product Grid */}
+        {/* Main Catalog Layout: Sidebar (Desktop Only) + Product Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Sidebar Filters */}
-          <aside className="lg:col-span-3 bg-white p-5 rounded border border-[#EBEBEB] space-y-6">
+          {/* Left Sidebar Filters (Desktop Only — mobile uses ShopControlsClient bottom sheet) */}
+          <aside className="hidden lg:block lg:col-span-3 bg-white p-5 rounded border border-[#EBEBEB] space-y-6">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-light text-xs uppercase tracking-[0.16em] text-slate-800 flex items-center gap-1.5">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-[#FFB200] stroke-[1.5]" /> Department &amp; Filters
               </h3>
               {hasActiveFilters && (
-                <Link href="/shop" className="text-[11px] font-light text-amber-600 hover:underline">
+                <Link href="/shop" prefetch={false} rel="nofollow" className="text-[11px] font-light text-amber-600 hover:underline">
                   Reset
                 </Link>
               )}
+            </div>
+
+            {/* Filter 0: Availability */}
+            <div>
+              <h4 className="text-xs font-normal uppercase tracking-wider text-slate-800 mb-2">
+                Availability
+              </h4>
+              <Link
+                href={buildShopHref({ availability: availability === "in_stock" ? "all" : "in_stock" })}
+                prefetch={false}
+                rel="nofollow"
+                className={`flex items-center justify-between px-2.5 py-1.5 rounded text-xs font-light border transition-colors ${
+                  availability === "in_stock"
+                    ? "bg-emerald-50 border-emerald-400 text-emerald-900 font-normal"
+                    : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <span>In Stock Only</span>
+                <span>{availability === "in_stock" ? "✓" : ""}</span>
+              </Link>
             </div>
 
             {/* Filter 1: Live Categories from Supabase */}
@@ -551,7 +633,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
           </aside>
 
           {/* Right Product Grid */}
-          <main className="lg:col-span-9">
+          <main id="shop-products-top" className="lg:col-span-9 scroll-mt-28">
             {products.length === 0 ? (
               <div className="bg-white rounded border border-[#EBEBEB] p-12 text-center space-y-4">
                 <div className="w-14 h-14 rounded-full bg-slate-50 flex items-center justify-center mx-auto text-slate-400">
@@ -581,7 +663,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-5">
                 {products.map((p: any) => (
                   <ProductCard key={p.id} product={p as any} />
                 ))}

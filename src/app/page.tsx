@@ -5,6 +5,7 @@ import { formatNaira } from "@/lib/currency";
 import { CarouselContainer } from "@/components/ui/CarouselContainer";
 import { CategoryCarousel } from "@/components/home/CategoryCarousel";
 import { PromoCountdownBanner } from "@/components/home/PromoCountdownBanner";
+import { HomepageMatrixMobile } from "@/components/home/HomepageMatrixMobile";
 import {
   ShoppingCart,
   Award,
@@ -26,6 +27,7 @@ export default async function HomePage() {
     instagramGallerySection,
     livePromo,
     dbCategories,
+    dbBrands,
     dbProducts,
     collectionSections,
   ] = await Promise.all([
@@ -76,6 +78,12 @@ export default async function HomePage() {
     prisma.category.findMany({
       where: { isPublished: true },
       orderBy: { displayOrder: "asc" },
+    }),
+    prisma.brand.findMany({
+      where: { isPublished: true },
+      orderBy: { name: "asc" },
+      take: 8,
+      select: { name: true, slug: true },
     }),
     // Fetch latest published products for 4-column matrix
     prisma.product.findMany({
@@ -374,7 +382,10 @@ export default async function HomePage() {
         { id: "i6", title: "GuaranteedTech Flagship Aba Showroom", subtitle: "Azikiwe Road Hub", image: "/images/ui/insta_6.jpg", targetUrl: defaultInstagramUrl },
       ];
 
-  const brandLogos = ["ECHOTECH", "MiniStore", "ULTRAS", "SWANKY", "EMBL"];
+  const brandLogos =
+    dbBrands && dbBrands.length > 0
+      ? dbBrands.map((b: any) => b.name.toUpperCase())
+      : ["HP", "DELL", "LENOVO", "CANON", "APPLE", "STARLINK"];
 
   return (
     <div className="flex flex-col min-h-screen bg-white">
@@ -386,8 +397,8 @@ export default async function HomePage() {
       <section className="bg-white border-b border-slate-100 overflow-hidden relative min-h-[360px] sm:min-h-[420px] lg:min-h-[460px] flex items-center">
         {/* Right Keyboard Visual (FILLED WITH NO EDGES - Completely Flush) */}
         <div className="absolute right-0 top-0 bottom-0 w-full lg:w-[62%] h-full z-0 overflow-hidden pointer-events-none select-none">
-          {/* Mobile Overlay: High-contrast white gradient ensuring razor-sharp legibility on small screens */}
-          <div className="lg:hidden absolute inset-0 bg-gradient-to-r from-white via-white/92 to-white/35 z-10"></div>
+          {/* Mobile Overlay: High-contrast white gradient ensuring sharp legibility */}
+          <div className="lg:hidden absolute inset-0 bg-gradient-to-r from-white via-white/90 to-white/40 z-10"></div>
           {/* Desktop left-edge gradient fade to pure white */}
           <div className="hidden lg:block absolute inset-y-0 left-0 w-48 bg-gradient-to-r from-white via-white/80 to-transparent z-10"></div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -419,7 +430,7 @@ export default async function HomePage() {
             <div className="pt-4 sm:pt-5">
               <Link
                 href="/shop"
-                className="inline-block bg-[#FFB200] hover:bg-[#FFA500] text-white font-medium text-[10px] sm:text-[11px] uppercase tracking-[0.16em] px-6 sm:px-7 py-2 sm:py-2.5 rounded-full shadow-xs transition-colors"
+                className="inline-flex items-center justify-center min-h-[44px] bg-[#FFB200] hover:bg-[#E6A100] text-slate-950 font-semibold text-xs uppercase tracking-[0.14em] px-6 sm:px-7 rounded-full shadow-sm transition-colors"
               >
                 SHOP COLLECTION
               </Link>
@@ -432,9 +443,9 @@ export default async function HomePage() {
           2. FOUR FEATURE VALUE PROPOSITIONS (Clear Delivery & Payment Terms)
           HOME DELIVERY | QUALITY GUARANTEE | DAILY OFFERS | GIG PICKUP CENTRE
          ========================================================================= */}
-      <section className="py-10 bg-white border-b border-slate-100">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+      <section className="py-6 sm:py-10 bg-white border-b border-slate-100">
+        <div className="max-w-[1240px] mx-auto px-3 sm:px-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-8">
             {/* Feature 1: HOME DELIVERY — INSTANT PAYMENT */}
             <div className="flex items-start gap-3.5">
               <Truck className="w-5 h-5 text-[#FFB200] flex-shrink-0 stroke-[1.5] mt-0.5" />
@@ -560,11 +571,12 @@ export default async function HomePage() {
       />
 
       {/* =========================================================================
-          6. FOUR-COLUMN PRODUCT MATRIX (FEATURED, LATEST, BEST REVIEWED, ON SALE)
+          6. FOUR-COLUMN PRODUCT MATRIX (Mobile Tabs / Desktop 4-Column Grid)
          ========================================================================= */}
-      <section className="py-14 bg-white">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+      <section className="py-10 sm:py-14 bg-white">
+        <div className="max-w-[1240px] mx-auto px-3 sm:px-6">
+          <HomepageMatrixMobile columns={matrixColumns} />
+          <div className="hidden lg:grid lg:grid-cols-4 gap-8">
             {matrixColumns.map((col, colIdx) => (
               <div key={colIdx} className="space-y-4">
                 <div className="pb-2 border-b border-slate-200">
@@ -694,7 +706,7 @@ export default async function HomePage() {
       <section className="py-12 bg-white border-t border-slate-100">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-6 opacity-40">
-            {brandLogos.map((brand, i) => (
+            {brandLogos.map((brand: string, i: number) => (
               <span
                 key={i}
                 className="text-base sm:text-lg font-extralight text-slate-400 tracking-[0.25em] uppercase hover:text-slate-700 transition-colors"
@@ -709,22 +721,22 @@ export default async function HomePage() {
       {/* =========================================================================
           10. INSTAGRAM SHOWROOM GALLERY (Hatched Header & Dynamic Admin Links)
          ========================================================================= */}
-      <section className="py-12 bg-white border-t border-slate-100">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
-          <div className="flex items-center gap-4 mb-8">
+      <section className="py-10 sm:py-12 bg-white border-t border-slate-100">
+        <div className="max-w-[1240px] mx-auto px-3 sm:px-6">
+          <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
             <a
               href="https://www.instagram.com/guaranteed_tech/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs sm:text-sm font-light tracking-[0.22em] uppercase text-slate-800 hover:text-pink-600 transition-colors whitespace-nowrap flex items-center gap-2 group"
+              className="text-xs sm:text-sm font-light tracking-[0.14em] sm:tracking-[0.22em] uppercase text-slate-800 hover:text-pink-600 transition-colors flex items-center gap-1.5 group min-w-0"
             >
-              <span>INSTAGRAM @GUARANTEED_TECH</span>
-              <ExternalLink className="w-3.5 h-3.5 opacity-50 group-hover:opacity-100 group-hover:text-pink-600 transition-opacity" />
+              <span className="truncate">INSTAGRAM @GUARANTEED_TECH</span>
+              <ExternalLink className="w-3.5 h-3.5 flex-shrink-0 opacity-50 group-hover:opacity-100 group-hover:text-pink-600 transition-opacity" />
             </a>
-            <div className="flex-1 h-3 bg-[repeating-linear-gradient(45deg,#E2E8F0,#E2E8F0_1px,transparent_1px,transparent_4px)] opacity-70"></div>
+            <div className="flex-1 h-3 bg-[repeating-linear-gradient(45deg,#E2E8F0,#E2E8F0_1px,transparent_1px,transparent_4px)] opacity-70 min-w-[16px]"></div>
           </div>
 
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2">
             {instagramItems.map((item: any) => (
               <a
                 key={item.id}

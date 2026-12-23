@@ -210,7 +210,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-emerald-950">
               <div>
                 <span className="text-[11px] font-extralight text-emerald-800 block">Transaction Reference</span>
-                <span className="font-mono font-normal">{latestPayment?.reference || "Verified"}</span>
+                <span className="font-mono font-normal break-all">{latestPayment?.reference || "Verified"}</span>
               </div>
               <div>
                 <span className="text-[11px] font-extralight text-emerald-800 block">Payment Channel</span>
@@ -253,9 +253,9 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
             </h3>
             <div className="divide-y divide-slate-100 text-xs">
               {order.refunds.map((rf: any) => (
-                <div key={rf.id} className="py-2.5 flex items-center justify-between gap-4">
-                  <div>
-                    <span className="font-mono text-slate-800 block">{rf.refundReference}</span>
+                <div key={rf.id} className="py-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-mono text-slate-800 block break-all">{rf.refundReference}</span>
                     <span className="text-[11px] font-extralight text-slate-500">{rf.reason}</span>
                   </div>
                   <div className="text-right">
@@ -272,12 +272,12 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
 
         {/* Itemized Receipt */}
         <div className="bg-white rounded border border-[#EBEBEB] p-6 sm:p-8 space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-            <h3 className="font-normal text-xs uppercase tracking-[0.16em] text-slate-800">Itemized Order Receipt</h3>
-            <span className="text-[11px] font-mono font-extralight text-slate-400">
-              Placed {new Date(order.createdAt).toLocaleDateString("en-NG")}
-            </span>
-          </div>
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 gap-2">
+              <h3 className="font-normal text-xs uppercase tracking-[0.16em] text-slate-800">Itemized Order Receipt</h3>
+              <span className="text-[11px] font-mono font-extralight text-slate-400 shrink-0">
+                Placed {new Date(order.createdAt).toLocaleDateString("en-NG")}
+              </span>
+            </div>
 
           <div className="divide-y divide-slate-100">
             {order.items.map((item: any) => (
@@ -321,7 +321,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
                 <br />
                 Phone: {displayPhone}
                 <br />
-                Email: {displayEmail}
+                <span className="break-all">Email: {displayEmail}</span>
               </p>
             </div>
             <div>
@@ -351,7 +351,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Or
                 support@guaranteedtech.org
               </a>
             </span>
-            <span className="font-mono text-slate-400">Ref: {order.orderNumber}</span>
+            <span className="font-mono text-slate-400 break-all">Ref: {order.orderNumber}</span>
           </div>
         </div>
       </div>

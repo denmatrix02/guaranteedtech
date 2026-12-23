@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { executeIntelligentSearch } from "@/lib/search";
 import { ProductCard } from "@/components/ui/ProductCard";
+import { SourcingRequestForm } from "@/components/search/SourcingRequestForm";
 import { formatNaira } from "@/lib/currency";
 import {
   Search,
@@ -9,7 +10,6 @@ import {
   MessageSquare,
   AlertCircle,
   HelpCircle,
-  Send,
 } from "lucide-react";
 
 interface SearchPageProps {
@@ -19,6 +19,7 @@ interface SearchPageProps {
     brand?: string | string[];
     minPrice?: string;
     maxPrice?: string;
+    sort?: string;
   }>;
 }
 
@@ -27,6 +28,7 @@ export const dynamic = "force-dynamic";
 export default async function SearchResultsPage({ searchParams }: SearchPageProps) {
   const params = await searchParams;
   const rawQuery = params.q || "";
+  const sort = (params.sort as any) || "featured";
 
   // Call the Intelligent Search & Alternative Engine
   const searchResult = await executeIntelligentSearch(rawQuery, {
@@ -34,6 +36,7 @@ export default async function SearchResultsPage({ searchParams }: SearchPageProp
     brand: Array.isArray(params.brand) ? params.brand : params.brand ? [params.brand] : undefined,
     minPrice: params.minPrice ? parseFloat(params.minPrice) : undefined,
     maxPrice: params.maxPrice ? parseFloat(params.maxPrice) : undefined,
+    sort,
   });
 
   const { exactMatches, alternativeMatches, isAlternativeFallback, fallbackMessage } =
@@ -45,36 +48,55 @@ export default async function SearchResultsPage({ searchParams }: SearchPageProp
   const whatsappSourcingUrl = `https://wa.me/2348067150130?text=${whatsappSourcingText}`;
 
   return (
-    <div className="bg-white min-h-screen py-8 sm:py-12 border-t border-slate-100">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
-        {/* Search Header */}
-        <div className="mb-8">
-          <nav className="flex items-center gap-2 text-xs font-light text-slate-400 mb-2">
+    <div className="bg-white min-h-screen py-5 sm:py-10 border-t border-slate-100">
+      <div className="max-w-[1240px] mx-auto px-3 sm:px-6">
+        {/* Search Header & Prominent Mobile Search Input */}
+        <div className="mb-6 space-y-4">
+          <nav className="flex items-center gap-2 text-xs font-light text-slate-400">
             <Link href="/" className="hover:text-slate-800 transition-colors">Home</Link>
             <span>/</span>
-            <span className="text-slate-800 font-normal">Search Results</span>
+            <span className="text-slate-800 font-normal">Search</span>
           </nav>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <form method="GET" action="/search" className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                name="q"
+                defaultValue={rawQuery}
+                placeholder="Search HP EliteBook, ThinkPad, Canon, UPS, SKU..."
+                aria-label="Search products"
+                className="w-full min-h-[46px] bg-slate-50 border border-slate-200 focus:bg-white focus:border-[#FFB200] rounded-lg pl-10 pr-4 text-base sm:text-sm font-light text-slate-900 focus:outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              className="min-h-[46px] px-4 sm:px-6 bg-[#FFB200] hover:bg-[#E6A100] text-slate-950 font-semibold text-xs uppercase tracking-wider rounded-lg flex-shrink-0 transition-colors"
+            >
+              Search
+            </button>
+          </form>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h1 className="text-xl sm:text-2xl font-light text-slate-800 tracking-wide uppercase">
-                {rawQuery ? `Search results for "${rawQuery}"` : "Product Catalog Search"}
+              <h1 className="text-lg sm:text-2xl font-light text-slate-800 tracking-wide uppercase">
+                {rawQuery ? `Results for "${rawQuery}"` : "Product Catalog Search"}
               </h1>
-              <p className="text-xs font-extralight text-slate-400 mt-1">
+              <p className="text-xs font-extralight text-slate-500 mt-0.5">
                 {isAlternativeFallback
                   ? `0 exact matches found • ${alternativeMatches.length} recommended alternatives`
                   : `${exactMatches.length} matching products found`}
               </p>
             </div>
 
-            {/* Quick Sourcing CTA */}
             <a
               href={whatsappSourcingUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-2.5 border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-light text-xs uppercase tracking-wider rounded-full transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-medium text-xs uppercase tracking-wider rounded-lg transition-colors"
             >
-              <MessageSquare className="w-3.5 h-3.5 text-emerald-600" /> Request Item on WhatsApp
+              <MessageSquare className="w-3.5 h-3.5 text-emerald-600" /> Request on WhatsApp
             </a>
           </div>
         </div>
@@ -115,7 +137,7 @@ export default async function SearchResultsPage({ searchParams }: SearchPageProp
                 Exact Catalog Matches ({exactMatches.length})
               </h2>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5">
               {exactMatches.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
@@ -132,7 +154,7 @@ export default async function SearchResultsPage({ searchParams }: SearchPageProp
                 Intelligent Alternative Suggestions ({alternativeMatches.length})
               </h2>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5">
               {alternativeMatches.map((item) => (
                 <ProductCard
                   key={item.product.id}
@@ -168,32 +190,7 @@ export default async function SearchResultsPage({ searchParams }: SearchPageProp
                 Our procurement technicians will search our inventory pipeline and reply via WhatsApp or Phone within 2 business hours.
               </p>
 
-              <form action="/api/enquiries" method="POST" className="space-y-3 pt-2">
-                <input type="hidden" name="enquiryType" value="PRODUCT_SOURCING" />
-                <input type="hidden" name="requestedProduct" value={rawQuery} />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    name="name"
-                    placeholder="Your Full Name"
-                    required
-                    className="px-3.5 py-2.5 bg-white border border-[#EBEBEB] rounded text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
-                  />
-                  <input
-                    type="tel"
-                    name="phone"
-                    placeholder="WhatsApp Phone Number"
-                    required
-                    className="px-3.5 py-2.5 bg-white border border-[#EBEBEB] rounded text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="w-full py-2.5 bg-[#FFB200] hover:bg-[#FFA500] text-slate-950 font-medium text-xs uppercase tracking-wider rounded-full transition-colors flex items-center justify-center gap-1.5 shadow-none"
-                >
-                  <Send className="w-3.5 h-3.5" /> Submit Sourcing Request
-                </button>
-              </form>
+              <SourcingRequestForm requestedProduct={rawQuery} />
             </div>
 
             <div className="pt-2">

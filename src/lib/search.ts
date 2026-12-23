@@ -7,6 +7,8 @@ export interface SearchFilters {
   condition?: string[];
   minPrice?: number;
   maxPrice?: number;
+  availability?: "in_stock" | "all";
+  q?: string;
   usage?: string[];
   ram?: string[];
   storage?: string[];
@@ -239,8 +241,21 @@ async function findExactMatches(normalizedQuery: string, filters: SearchFilters,
     if (effectiveMax) whereClause.basePrice.lte = effectiveMax;
   }
 
+  if (filters.availability === "in_stock") {
+    whereClause.stockQuantity = { gt: 0 };
+    whereClause.availabilityStatus = { not: "OUT_OF_STOCK" };
+  }
+
+  let orderBy: any = [{ isFeatured: "desc" }, { createdAt: "desc" }];
+  if (filters.sort === "price_asc") orderBy = { basePrice: "asc" };
+  else if (filters.sort === "price_desc") orderBy = { basePrice: "desc" };
+  else if (filters.sort === "newest") orderBy = { createdAt: "desc" };
+  else if (filters.sort === "rating") orderBy = { salesCount: "desc" };
+  else if (filters.sort === "discount") orderBy = [{ discountPercent: "desc" }, { onSale: "desc" }, { createdAt: "desc" }];
+
   return prisma.product.findMany({
     where: whereClause,
+    orderBy,
     include: {
       brand: true,
       category: true,
@@ -404,6 +419,24 @@ export async function getFilteredProducts(filters: SearchFilters) {
     if (filters.maxPrice !== undefined) whereClause.basePrice.lte = filters.maxPrice;
   }
 
+  if (filters.availability === "in_stock") {
+    whereClause.stockQuantity = { gt: 0 };
+    whereClause.availabilityStatus = { not: "OUT_OF_STOCK" };
+  }
+
+  const trimmedQuery = filters.q?.trim();
+  if (trimmedQuery) {
+    whereClause.OR = [
+      { name: { contains: trimmedQuery, mode: "insensitive" } },
+      { shortDescription: { contains: trimmedQuery, mode: "insensitive" } },
+      { sku: { contains: trimmedQuery, mode: "insensitive" } },
+      { modelNumber: { contains: trimmedQuery, mode: "insensitive" } },
+      { series: { contains: trimmedQuery, mode: "insensitive" } },
+      { brand: { name: { contains: trimmedQuery, mode: "insensitive" } } },
+      { category: { name: { contains: trimmedQuery, mode: "insensitive" } } },
+    ];
+  }
+
   let orderBy: any = [{ isFeatured: "desc" }, { createdAt: "desc" }];
   if (filters.sort === "price_asc") orderBy = { basePrice: "asc" };
   else if (filters.sort === "price_desc") orderBy = { basePrice: "desc" };
@@ -420,7 +453,7 @@ export async function getFilteredProducts(filters: SearchFilters) {
       images: { orderBy: { displayOrder: "asc" }, take: 4 },
       variants: { select: { id: true, name: true, priceAdjustment: true } },
     },
-    take: 36,
+    take: 48,
   });
 }
 

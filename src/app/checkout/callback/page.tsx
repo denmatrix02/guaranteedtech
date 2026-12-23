@@ -149,19 +149,19 @@ function CallbackVerifierContent() {
             </div>
 
             <div className="bg-slate-50 border border-slate-100 rounded p-4 text-xs text-left space-y-1.5 text-slate-600">
-              <div className="flex justify-between">
-                <span className="font-extralight">Paystack Reference:</span>
-                <span className="font-mono text-slate-800">{result?.reference}</span>
+              <div className="flex justify-between gap-2">
+                <span className="font-extralight shrink-0">Paystack Reference:</span>
+                <span className="font-mono text-slate-800 break-all text-right">{result?.reference}</span>
               </div>
               {result?.channel && (
-                <div className="flex justify-between">
-                  <span className="font-extralight">Payment Channel:</span>
-                  <span className="uppercase text-slate-800">{result.channel}</span>
+                <div className="flex justify-between gap-2">
+                  <span className="font-extralight shrink-0">Payment Channel:</span>
+                  <span className="uppercase text-slate-800 text-right">{result.channel}</span>
                 </div>
               )}
-              <div className="flex justify-between">
-                <span className="font-extralight">Order Status:</span>
-                <span className="text-emerald-700 font-normal">{result?.orderStatus}</span>
+              <div className="flex justify-between gap-2">
+                <span className="font-extralight shrink-0">Order Status:</span>
+                <span className="text-emerald-700 font-normal text-right">{result?.orderStatus}</span>
               </div>
             </div>
 
@@ -192,7 +192,7 @@ function CallbackVerifierContent() {
               Payment Processing
             </h1>
             <p className="text-xs font-extralight text-slate-500 leading-relaxed">
-              Your transaction (<span className="font-mono">{result?.reference || refFromUrl}</span>) is still awaiting
+              Your transaction (<span className="font-mono break-all">{result?.reference || refFromUrl}</span>) is still awaiting
               final bank/gateway confirmation. Once Paystack confirms, your order updates automatically.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">

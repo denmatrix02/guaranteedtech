@@ -5,7 +5,7 @@ import { CartItem } from "@/types";
 
 interface CartContextType {
   items: CartItem[];
-  addToCart: (item: CartItem) => void;
+  addToCart: (item: CartItem, options?: { openDrawer?: boolean }) => void;
   removeFromCart: (productId: string, variantId?: string | null) => void;
   updateQuantity: (productId: string, quantity: number, variantId?: string | null) => void;
   clearCart: () => void;
@@ -46,7 +46,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items, isLoaded]);
 
-  const addToCart = (newItem: CartItem) => {
+  const addToCart = (newItem: CartItem, options?: { openDrawer?: boolean }) => {
     setItems((prev) => {
       const existingIndex = prev.findIndex(
         (i) => i.productId === newItem.productId && i.variantId === newItem.variantId
@@ -60,7 +60,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, newItem];
     });
-    setIsCartOpen(true);
+    if (options?.openDrawer !== false) {
+      setIsCartOpen(true);
+    }
   };
 
   const removeFromCart = (productId: string, variantId?: string | null) => {

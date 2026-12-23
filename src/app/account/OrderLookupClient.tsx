@@ -10,7 +10,7 @@ export function OrderLookupClient() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleLookup = (e: React.FormEvent) => {
+  const handleLookup = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = orderQuery.trim().toUpperCase();
     if (!clean) {
@@ -21,12 +21,25 @@ export function OrderLookupClient() {
     setLoading(true);
     setError("");
 
-    // Route to the invoice page for this order number
-    router.push(`/orders/${clean}`);
+    try {
+      const res = await fetch(`/api/orders/track?q=${encodeURIComponent(clean)}`, {
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success || !data?.order?.orderNumber) {
+        setError(data?.error || `No order found matching "${clean}". Please check your reference.`);
+        setLoading(false);
+        return;
+      }
+      router.push(`/orders/${data.order.orderNumber}`);
+    } catch {
+      setError("Network error while checking order records. Please try again.");
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="bg-slate-50/70 rounded-lg p-6 sm:p-8 border border-slate-200 space-y-4">
+    <div className="bg-slate-50/70 rounded-lg p-4 sm:p-8 border border-slate-200 space-y-4">
       <div>
         <h3 className="text-sm sm:text-base font-normal text-slate-800">
           Instant Order &amp; Invoice Lookup
@@ -44,7 +57,7 @@ export function OrderLookupClient() {
             value={orderQuery}
             onChange={(e) => setOrderQuery(e.target.value)}
             placeholder="Enter Order Reference (e.g. GT-2026-1001)..."
-            className="w-full bg-white border border-slate-300 rounded px-4 py-3 text-xs sm:text-sm font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500 uppercase"
+            className="w-full min-h-[46px] bg-white border border-slate-300 rounded-lg px-4 py-3 text-base sm:text-sm font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#FFB200] uppercase"
           />
         </div>
 
@@ -58,7 +71,7 @@ export function OrderLookupClient() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full sm:w-auto px-6 py-2.5 bg-[#FFB200] hover:bg-[#FFA500] text-white rounded text-xs font-medium uppercase tracking-wider transition-colors flex items-center justify-center gap-2 shadow-xs"
+          className="w-full sm:w-auto min-h-[44px] px-6 bg-[#FFB200] hover:bg-[#E6A100] disabled:opacity-60 text-slate-950 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
         >
           {loading ? (
             <>

@@ -86,17 +86,17 @@ export function CategoryCarousel({
               type="button"
               onClick={scrollLeft}
               aria-label="Scroll categories left"
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded border border-slate-200 bg-white flex items-center justify-center text-slate-500 hover:text-slate-900 hover:border-slate-400 active:scale-95 transition-all cursor-pointer shadow-2xs"
+              className="w-9 h-9 rounded border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:text-slate-900 hover:border-slate-400 transition-colors cursor-pointer shadow-sm"
             >
-              <ChevronLeft className="w-4 h-4 stroke-[1.5]" />
+              <ChevronLeft className="w-4 h-4 stroke-[1.6]" />
             </button>
             <button
               type="button"
               onClick={scrollRight}
               aria-label="Scroll categories right"
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded border border-slate-200 bg-white flex items-center justify-center text-slate-500 hover:text-slate-900 hover:border-slate-400 active:scale-95 transition-all cursor-pointer shadow-2xs"
+              className="w-9 h-9 rounded border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:text-slate-900 hover:border-slate-400 transition-colors cursor-pointer shadow-sm"
             >
-              <ChevronRight className="w-4 h-4 stroke-[1.5]" />
+              <ChevronRight className="w-4 h-4 stroke-[1.6]" />
             </button>
           </div>
         </div>
@@ -108,8 +108,7 @@ export function CategoryCarousel({
          ========================================================================= */}
       <div
         ref={scrollRef}
-        className="flex gap-3 sm:gap-4 overflow-x-auto scroll-smooth pb-4 pt-1 px-1 -mx-1"
-        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        className="flex gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-4 pt-1 px-1 -mx-1"
       >
         {categories.map((cat) => {
           const icon = iconMap[cat.iconName] || <Laptop className="w-4 h-4" />;
@@ -118,7 +117,7 @@ export function CategoryCarousel({
               key={cat.slug}
               href={`/shop?category=${cat.slug}`}
               prefetch={true}
-              className="group flex-shrink-0 w-[175px] sm:w-[205px] p-3.5 sm:p-4 bg-white border border-[#EBEBEB] hover:border-[#FFB200] rounded hover:shadow-md transition-all duration-200 flex flex-col justify-between text-center relative overflow-hidden"
+              className="group snap-start flex-shrink-0 w-[160px] sm:w-[205px] p-3 sm:p-4 bg-white border border-[#EBEBEB] hover:border-[#FFB200] rounded-lg hover:shadow-md transition-all duration-200 flex flex-col justify-between text-center relative overflow-hidden"
             >
               {/* Top Row: Floating Icon Badge (Left) + Quality Tag (Right) */}
               <div className="flex items-center justify-between w-full mb-1 z-10">

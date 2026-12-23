@@ -74,110 +74,118 @@ export function ProductCard({ product, recommendationReason, onAddToCart }: Prod
   };
 
   return (
-    <div className="group relative flex flex-col bg-white rounded border border-[#EBEBEB] hover:border-[#FFB200] hover:shadow-xs transition-all duration-200 overflow-hidden">
+    <div className="group relative flex flex-col bg-white rounded-lg border border-[#EBEBEB] hover:border-[#FFB200] hover:shadow-sm transition-all duration-200 overflow-hidden h-full">
       {/* Intelligent Recommendation Badge (if shown in alternative fallback) */}
       {recommendationReason && (
-        <div className="bg-[#FFB200] text-slate-950 px-3 py-1.5 text-xs font-medium flex items-center justify-between border-b border-amber-400">
-          <span className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-slate-900 animate-pulse"></span>
-            {recommendationReason.badge}
+        <div className="bg-[#FFB200] text-slate-950 px-2.5 sm:px-3 py-1 text-[10px] sm:text-xs font-medium flex items-center justify-between gap-1 border-b border-amber-400">
+          <span className="flex items-center gap-1 min-w-0 truncate">
+            <span className="w-1.5 h-1.5 rounded-full bg-slate-900 flex-shrink-0"></span>
+            <span className="truncate">{recommendationReason.badge}</span>
           </span>
-          <span className="text-[10px] font-light opacity-90">Smart Alternative</span>
+          <span className="hidden sm:inline text-[10px] font-light opacity-90 flex-shrink-0">Smart Alternative</span>
         </div>
       )}
 
       {/* Badges Bar (Discount) */}
-      <div className="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1.5 pointer-events-none">
+      <div className="absolute top-2 left-2 z-10 flex flex-col gap-1 pointer-events-none">
         {product.discountPercent && product.discountPercent > 0 ? (
-          <span className="bg-red-500 text-white font-light text-[10px] tracking-wider px-2 py-0.5 rounded shadow-xs">
-            -{product.discountPercent}% OFF
+          <span className="bg-red-600 text-white font-medium text-[9px] sm:text-[10px] tracking-wide px-1.5 sm:px-2 py-0.5 rounded shadow-sm">
+            -{product.discountPercent}%
           </span>
         ) : null}
       </div>
 
-      {/* Image Container with Exact 4:3 Aspect Ratio */}
+      {/* Image Container with 4:3 Aspect Ratio */}
       <Link
         href={`/products/${product.slug}`}
-        className="block relative aspect-[4/3] w-full bg-white p-4 overflow-hidden border-b border-slate-50"
+        className="block relative aspect-[4/3] w-full bg-white p-2 sm:p-4 overflow-hidden border-b border-slate-50"
       >
         <Image
           src={primaryImage}
           alt={product.name}
           fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-          className="object-contain p-2 group-hover:scale-105 transition-transform duration-300"
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+          className="object-contain p-1 sm:p-2 group-hover:scale-105 transition-transform duration-300"
           loading="lazy"
         />
       </Link>
 
       {/* Product Details */}
-      <div className="p-4 flex flex-col flex-1">
+      <div className="p-2.5 sm:p-4 flex flex-col flex-1 min-w-0">
         {/* Brand & SKU */}
-        <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
-          <span className="font-light uppercase tracking-wider text-slate-500">
-            {product.brand?.name || "GuaranteedTech"} {product.series ? `• ${product.series}` : ""}
+        <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-400 mb-1 min-w-0">
+          <span className="font-light uppercase tracking-wider text-slate-500 truncate">
+            {product.brand?.name || "GuaranteedTech"}
           </span>
-          <span className="font-mono text-[10px] text-slate-300">{product.sku}</span>
+          <span className="hidden sm:inline font-mono text-[10px] text-slate-300 flex-shrink-0 truncate max-w-[90px]">
+            {product.sku}
+          </span>
         </div>
 
         {/* Product Title */}
-        <Link href={`/products/${product.slug}`} className="mb-2">
-          <h3 className="font-light text-slate-800 line-clamp-2 hover:text-blue-600 transition-colors text-xs sm:text-sm leading-snug">
+        <Link href={`/products/${product.slug}`} className="mb-1.5 sm:mb-2">
+          <h3 className="font-normal sm:font-light text-slate-800 line-clamp-2 hover:text-amber-600 transition-colors text-xs sm:text-sm leading-snug min-h-[2.5em]">
             {product.name}
           </h3>
         </Link>
 
         {/* Recommendation explanation note */}
         {recommendationReason && (
-          <p className="text-[11px] font-extralight text-amber-800 bg-amber-50/70 rounded p-1.5 mb-2 border border-amber-100">
-            💡 {recommendationReason.explanation}
+          <p className="hidden sm:block text-[11px] font-extralight text-amber-800 bg-amber-50/70 rounded p-1.5 mb-2 border border-amber-100">
+            {recommendationReason.explanation}
           </p>
         )}
 
-        {/* Stock Indicator - Clean, zero default warranty assumptions */}
-        <div className="flex items-center gap-2 text-xs text-slate-400 mb-3">
-          <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50/80 px-2 py-0.5 rounded text-[10px] font-light">
-            <Check className="w-2.5 h-2.5 text-emerald-600" />
-            {isOutOfStock ? "Sourcing On Request" : "In Stock"}
-          </span>
+        {/* Stock Indicator */}
+        <div className="flex items-center gap-1.5 mb-2 sm:mb-3">
+          {isOutOfStock ? (
+            <span className="inline-flex items-center gap-1 text-slate-600 bg-slate-100 px-1.5 sm:px-2 py-0.5 rounded text-[10px] font-light">
+              Out of Stock
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-1.5 sm:px-2 py-0.5 rounded text-[10px] font-light">
+              <Check className="w-2.5 h-2.5 text-emerald-600 flex-shrink-0" />
+              In Stock
+            </span>
+          )}
         </div>
 
         {/* Pricing */}
-        <div className="mt-auto pt-2.5 border-t border-slate-100 flex items-baseline justify-between">
-          <div>
-            <div className="text-sm sm:text-base font-normal text-[#FFB200] tracking-tight">
-              {formatNaira(product.basePrice)}
-            </div>
-            {product.comparePrice && product.comparePrice > product.basePrice && (
-              <div className="text-[11px] font-light text-slate-400 line-through">
-                {formatNaira(product.comparePrice)}
-              </div>
-            )}
+        <div className="mt-auto pt-2 border-t border-slate-100">
+          <div className="text-sm sm:text-base font-medium text-[#d99700] tracking-tight naira-currency">
+            {formatNaira(product.basePrice)}
           </div>
+          {product.comparePrice && product.comparePrice > product.basePrice && (
+            <div className="text-[10px] sm:text-[11px] font-light text-slate-400 line-through naira-currency">
+              {formatNaira(product.comparePrice)}
+            </div>
+          )}
         </div>
 
-        {/* Action Buttons: Add to Cart + WhatsApp Enquiry */}
-        <div className="mt-3 grid grid-cols-5 gap-2">
+        {/* Action Buttons: Full-width Add to Cart + compact WhatsApp icon */}
+        <div className="mt-2.5 flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={handleAddToCart}
             disabled={isOutOfStock}
-            className={`col-span-4 flex items-center justify-center gap-1.5 py-2 px-3 rounded font-light text-xs uppercase tracking-wider transition-all shadow-xs ${
+            className={`flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 min-h-[38px] sm:min-h-[42px] px-2 sm:px-3 rounded font-medium sm:font-light text-[11px] sm:text-xs uppercase tracking-wide transition-colors ${
               isOutOfStock
                 ? "bg-slate-100 text-slate-400 cursor-not-allowed"
                 : isAdded
-                ? "bg-emerald-600 text-white font-medium"
-                : "bg-[#FFB200] hover:bg-[#FFA500] text-white cursor-pointer active:scale-95"
+                ? "bg-emerald-600 text-white"
+                : "bg-[#FFB200] hover:bg-[#E6A100] text-slate-950 cursor-pointer"
             }`}
           >
             {isAdded ? (
               <>
-                <Check className="w-3.5 h-3.5 stroke-[2]" /> Added to Cart!
+                <Check className="w-3.5 h-3.5 stroke-[2] flex-shrink-0" />
+                <span className="truncate">Added</span>
               </>
             ) : (
               <>
-                <ShoppingCart className="w-3.5 h-3.5" />
-                {isOutOfStock ? "Out of Stock" : "Add to Cart"}
+                <ShoppingCart className="w-3.5 h-3.5 flex-shrink-0" />
+                <span className="truncate">{isOutOfStock ? "Sold Out" : "Add"}</span>
+                {!isOutOfStock && <span className="hidden sm:inline">to Cart</span>}
               </>
             )}
           </button>
@@ -186,8 +194,9 @@ export function ProductCard({ product, recommendationReason, onAddToCart }: Prod
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label={`Chat on WhatsApp about ${product.name}`}
             title="Chat on WhatsApp about this item"
-            className="col-span-1 flex items-center justify-center rounded border border-emerald-500/40 bg-emerald-50/60 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-colors p-2"
+            className="w-[38px] h-[38px] sm:w-[42px] sm:h-[42px] flex-shrink-0 flex items-center justify-center rounded border border-emerald-500/40 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-colors"
           >
             <MessageSquare className="w-3.5 h-3.5" />
           </a>

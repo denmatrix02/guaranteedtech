@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { AdminMobileNav } from "@/components/admin/AdminMobileNav";
 import {
   LayoutDashboard,
   Package,
@@ -12,7 +13,6 @@ import {
   TrendingUp,
   MessageSquare,
   ExternalLink,
-  ShieldCheck,
   ChevronRight,
   LogOut,
   Loader2,
@@ -24,12 +24,10 @@ import {
   FileText,
   Menu,
   X,
-  ImageIcon,
   Briefcase,
   Star,
   BookOpen,
   Settings,
-  Users,
   Boxes,
   CreditCard,
 } from "lucide-react";
@@ -133,7 +131,6 @@ export default function AdminLayout({
         { name: "Website Pages", href: "/admin/pages", icon: <FileText className="w-4 h-4 stroke-[1.4]" /> },
         { name: "Navigation Menus", href: "/admin/menus", icon: <Menu className="w-4 h-4 stroke-[1.4]" /> },
         { name: "Social Feed", href: "/admin/posts", icon: <Share2 className="w-4 h-4 stroke-[1.4]" /> },
-        { name: "Media Assets", href: "/admin/media", icon: <ImageIcon className="w-4 h-4 stroke-[1.4]" /> },
       ],
     },
     {
@@ -153,10 +150,19 @@ export default function AdminLayout({
       items: [
         { name: "Hardware Blog", href: "/admin/blog", icon: <BookOpen className="w-4 h-4 stroke-[1.4]" /> },
         { name: "Business Settings", href: "/admin/settings", icon: <Settings className="w-4 h-4 stroke-[1.4]" /> },
-        { name: "Staff & Roles", href: "/admin/staff", icon: <Users className="w-4 h-4 stroke-[1.4]" /> },
       ],
     },
   ];
+
+  const isNavItemActive = (href: string) =>
+    href === "/admin"
+      ? pathname === "/admin"
+      : pathname === href || pathname?.startsWith(`${href}/`);
+
+  const activePageTitle =
+    navSections
+      .flatMap((s) => s.items)
+      .find((item) => isNavItemActive(item.href))?.name || "Administration";
 
   const renderSidebarContent = (isMobile = false) => (
     <>
@@ -220,7 +226,7 @@ export default function AdminLayout({
               {sec.title}
             </span>
             {sec.items.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive = isNavItemActive(item.href);
               return (
                 <Link
                   key={item.href}
@@ -279,25 +285,25 @@ export default function AdminLayout({
       {/* 4. Main Admin Content Area - Offset on Desktop by Fixed Sidebar Width */}
       <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
         {/* Top Header Bar */}
-        <header className="bg-white border-b border-slate-100 px-4 sm:px-6 lg:px-8 h-16 lg:h-20 flex items-center justify-between sticky top-0 z-20">
-          <div className="flex items-center gap-3 min-w-0">
-            {/* Mobile Hamburger Toggle Button */}
+        <header className="bg-white border-b border-slate-100 px-3 sm:px-6 lg:px-8 h-14 lg:h-20 flex items-center justify-between sticky top-0 z-20">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setIsMobileDrawerOpen(true)}
-              className="lg:hidden p-1.5 -ml-1 text-slate-600 hover:text-slate-900 rounded hover:bg-slate-100 focus:outline-none"
+              className="hidden sm:flex lg:hidden w-10 h-10 items-center justify-center -ml-1 text-slate-600 hover:text-slate-900 rounded-full hover:bg-slate-100 focus:outline-none"
               aria-label="Open Navigation"
             >
               <Menu className="w-5 h-5 stroke-[1.6]" />
             </button>
 
-            {/* Breadcrumb text */}
-            <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-light text-slate-400 truncate">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-light text-slate-400 min-w-0">
               <Link href="/" className="hover:text-slate-800 transition-colors hidden sm:inline">
                 Storefront
               </Link>
               <ChevronRight className="w-3 h-3 text-slate-300 hidden sm:inline flex-shrink-0" />
-              <span className="text-slate-700 font-normal truncate">Administration</span>
+              <span className="text-slate-800 font-medium lg:font-normal truncate text-sm lg:text-xs">
+                {activePageTitle}
+              </span>
             </div>
           </div>
 
@@ -305,22 +311,25 @@ export default function AdminLayout({
             <Link
               href="/"
               target="_blank"
-              className="px-3 sm:px-4 py-1.5 sm:py-2 bg-white border border-[#EBEBEB] hover:border-[#FFB200] text-slate-700 hover:text-[#FFB200] font-light text-xs uppercase tracking-[0.12em] rounded-full flex items-center gap-1.5 transition-colors shadow-2xs"
+              className="min-h-[38px] px-3 sm:px-4 bg-white border border-[#EBEBEB] hover:border-[#FFB200] text-slate-700 hover:text-[#FFB200] font-light text-xs uppercase tracking-[0.12em] rounded-full flex items-center gap-1.5 transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">View Public Storefront</span>
-              <span className="sm:hidden">Storefront</span>
+              <span className="sm:hidden">Store</span>
             </Link>
           </div>
         </header>
 
-        {/* Content Viewport locking onto unified container */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="max-w-[1240px] mx-auto space-y-6 sm:space-y-8">
+        {/* Content Viewport */}
+        <main className="flex-1 p-3 sm:p-6 lg:p-8 pb-24 lg:pb-8">
+          <div className="max-w-[1240px] mx-auto space-y-5 sm:space-y-8">
             {children}
           </div>
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation & "More" Tools Sheet */}
+      <AdminMobileNav operator={operator} onLogout={handleLogout} />
     </div>
   );
 }

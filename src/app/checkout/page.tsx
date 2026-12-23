@@ -48,6 +48,7 @@ export default function CheckoutPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [isMobileSummaryOpen, setIsMobileSummaryOpen] = useState(false);
   const idempotencyKeyRef = useRef<string>("");
 
   useEffect(() => {
@@ -188,14 +189,50 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        <form onSubmit={handleCheckoutSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Collapsible Mobile Order Summary */}
+        <div className="lg:hidden mb-5 bg-slate-50 border border-slate-200 rounded-lg overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setIsMobileSummaryOpen((prev) => !prev)}
+            className="w-full px-4 min-h-[48px] flex items-center justify-between text-xs font-medium text-slate-800"
+          >
+            <span>
+              {isMobileSummaryOpen ? "Hide" : "Show"} Order Summary ({items.reduce((a, b) => a + b.quantity, 0)} items)
+            </span>
+            <span className="text-sm font-semibold text-[#d99700] naira-currency">
+              {formatNaira(grandTotal)}
+            </span>
+          </button>
+          {isMobileSummaryOpen && (
+            <div className="px-4 pb-4 pt-2 border-t border-slate-200 space-y-2 text-xs bg-white">
+              {items.map((it) => (
+                <div key={`${it.productId}-${it.variantId || "mdef"}`} className="flex justify-between gap-2">
+                  <span className="text-slate-600 font-light truncate">
+                    {it.quantity}x {it.product.name}
+                  </span>
+                  <span className="font-medium text-slate-800 whitespace-nowrap naira-currency">
+                    {formatNaira(it.totalPrice)}
+                  </span>
+                </div>
+              ))}
+              <div className="pt-2 border-t border-slate-100 flex justify-between text-slate-600">
+                <span className="font-light">Delivery</span>
+                <span className="font-medium text-slate-800 naira-currency">
+                  {estimatedDelivery === 0 ? "FREE" : formatNaira(estimatedDelivery)}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <form onSubmit={handleCheckoutSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* Left Form: Delivery, Contact & Payment */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="lg:col-span-8 space-y-5">
             {/* 1. Contact Information */}
-            <div className="bg-white rounded border border-[#EBEBEB] p-6 sm:p-8 space-y-4">
-              <h2 className="text-xs font-normal uppercase tracking-[0.16em] text-slate-800 pb-3 border-b border-slate-100 flex items-center justify-between">
+            <div className="bg-white rounded-lg border border-[#EBEBEB] p-4 sm:p-8 space-y-4">
+              <h2 className="text-xs font-medium uppercase tracking-[0.14em] text-slate-800 pb-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <span>1. Contact &amp; Identification</span>
-                <span className="text-[11px] font-extralight text-slate-400">Guest Checkout Supported</span>
+                <span className="text-[11px] font-extralight text-slate-400">Guest Checkout</span>
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -204,10 +241,11 @@ export default function CheckoutPage() {
                   <input
                     type="text"
                     required
+                    autoComplete="name"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="e.g. Babatunde Adebayo"
-                    className="w-full p-2.5 bg-white border border-[#EBEBEB] rounded text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                    className="w-full min-h-[44px] p-2.5 bg-white border border-[#EBEBEB] rounded-lg text-base sm:text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
                   />
                 </div>
 
@@ -217,11 +255,13 @@ export default function CheckoutPage() {
                   </label>
                   <input
                     type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
                     required
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
                     placeholder="e.g. 0806 715 0130"
-                    className="w-full p-2.5 bg-white border border-[#EBEBEB] rounded text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                    className="w-full min-h-[44px] p-2.5 bg-white border border-[#EBEBEB] rounded-lg text-base sm:text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
                   />
                 </div>
 
@@ -231,22 +271,24 @@ export default function CheckoutPage() {
                   </label>
                   <input
                     type="email"
+                    inputMode="email"
+                    autoComplete="email"
                     required
                     value={customerEmail}
                     onChange={(e) => setCustomerEmail(e.target.value)}
                     placeholder="babatunde@example.com"
-                    className="w-full p-2.5 bg-white border border-[#EBEBEB] rounded text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                    className="w-full min-h-[44px] p-2.5 bg-white border border-[#EBEBEB] rounded-lg text-base sm:text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
                   />
                 </div>
               </div>
             </div>
 
             {/* 2. Delivery Option & Destination */}
-            <div className="bg-white rounded border border-[#EBEBEB] p-6 sm:p-8 space-y-5">
-              <h2 className="text-xs font-normal uppercase tracking-[0.16em] text-slate-800 pb-3 border-b border-slate-100 flex items-center justify-between">
-                <span>2. Delivery Mode &amp; Destination (GIG Logistics)</span>
+            <div className="bg-white rounded-lg border border-[#EBEBEB] p-4 sm:p-8 space-y-5">
+              <h2 className="text-xs font-medium uppercase tracking-[0.14em] text-slate-800 pb-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <span>2. Delivery Mode (GIG Logistics)</span>
                 <span className="text-[11px] font-light text-blue-600 flex items-center gap-1">
-                  <Truck className="w-3 h-3 stroke-[1.5]" /> Nationwide Logistics
+                  <Truck className="w-3 h-3 stroke-[1.5]" /> Nationwide
                 </span>
               </h2>
 
@@ -255,11 +297,7 @@ export default function CheckoutPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {/* Option 1: GIG Pickup Centre */}
                   <label
-                    onClick={() => {
-                      setDeliveryType("GIG_PICKUP");
-                      setPaymentMethod("CASH_ON_DELIVERY");
-                    }}
-                    className={`p-4 rounded-lg border-2 cursor-pointer transition-all flex flex-col justify-between ${
+                    className={`p-3.5 sm:p-4 rounded-lg border-2 cursor-pointer transition-colors flex flex-col justify-between ${
                       deliveryType === "GIG_PICKUP"
                         ? "border-emerald-500 bg-emerald-50/40"
                         : "border-slate-200 hover:border-slate-300 bg-white"
@@ -278,7 +316,7 @@ export default function CheckoutPage() {
                       />
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-normal text-xs text-slate-900">GIG Pickup Centre</span>
+                          <span className="font-medium text-xs text-slate-900">GIG Pickup Centre</span>
                           <span className="text-[9px] font-medium bg-emerald-600 text-white px-2 py-0.5 rounded">
                             PAY ON COLLECTION
                           </span>
@@ -292,11 +330,7 @@ export default function CheckoutPage() {
 
                   {/* Option 2: Home / Doorstep Delivery */}
                   <label
-                    onClick={() => {
-                      setDeliveryType("DOORSTEP_DELIVERY");
-                      setPaymentMethod("PAYSTACK");
-                    }}
-                    className={`p-4 rounded-lg border-2 cursor-pointer transition-all flex flex-col justify-between ${
+                    className={`p-3.5 sm:p-4 rounded-lg border-2 cursor-pointer transition-colors flex flex-col justify-between ${
                       deliveryType === "DOORSTEP_DELIVERY"
                         ? "border-amber-500 bg-amber-50/40"
                         : "border-slate-200 hover:border-slate-300 bg-white"
@@ -315,7 +349,7 @@ export default function CheckoutPage() {
                       />
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-normal text-xs text-slate-900">Home / Office Delivery</span>
+                          <span className="font-medium text-xs text-slate-900">Home / Office Delivery</span>
                           <span className="text-[9px] font-medium bg-amber-600 text-white px-2 py-0.5 rounded">
                             INSTANT PAYMENT
                           </span>
@@ -335,7 +369,7 @@ export default function CheckoutPage() {
                   <select
                     value={deliveryState}
                     onChange={(e) => setDeliveryState(e.target.value)}
-                    className="w-full p-2.5 bg-white border border-[#EBEBEB] rounded text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                    className="w-full min-h-[44px] p-2.5 bg-white border border-[#EBEBEB] rounded-lg text-base sm:text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
                   >
                     {nigerianStates.map((st) => (
                       <option key={st} value={st}>
@@ -353,7 +387,7 @@ export default function CheckoutPage() {
                     value={deliveryCity}
                     onChange={(e) => setDeliveryCity(e.target.value)}
                     placeholder="e.g. Ikeja, Lekki, Wuse 2, Port Harcourt"
-                    className="w-full p-2.5 bg-white border border-[#EBEBEB] rounded text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                    className="w-full min-h-[44px] p-2.5 bg-white border border-[#EBEBEB] rounded-lg text-base sm:text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
                   />
                 </div>
 
@@ -366,6 +400,7 @@ export default function CheckoutPage() {
                   <input
                     type="text"
                     required
+                    autoComplete="street-address"
                     value={deliveryAddress}
                     onChange={(e) => setDeliveryAddress(e.target.value)}
                     placeholder={
@@ -373,7 +408,7 @@ export default function CheckoutPage() {
                         ? "e.g. GIG Logistics Office, 14 Airport Road or Central Station"
                         : "e.g. 14 Otigba Street, Opposite Tech Plaza"
                     }
-                    className="w-full p-2.5 bg-white border border-[#EBEBEB] rounded text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                    className="w-full min-h-[44px] p-2.5 bg-white border border-[#EBEBEB] rounded-lg text-base sm:text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
                   />
                 </div>
 
@@ -386,15 +421,15 @@ export default function CheckoutPage() {
                     value={deliveryInstructions}
                     onChange={(e) => setDeliveryInstructions(e.target.value)}
                     placeholder="e.g. Call my number on arrival at the security gate"
-                    className="w-full p-2.5 bg-white border border-[#EBEBEB] rounded text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                    className="w-full min-h-[44px] p-2.5 bg-white border border-[#EBEBEB] rounded-lg text-base sm:text-xs font-light text-slate-800 focus:outline-none focus:border-[#FFB200]"
                   />
                 </div>
               </div>
             </div>
 
             {/* 3. Payment Method */}
-            <div className="bg-white rounded border border-[#EBEBEB] p-6 sm:p-8 space-y-4">
-              <h2 className="text-xs font-normal uppercase tracking-[0.16em] text-slate-800 pb-3 border-b border-slate-100 flex items-center justify-between">
+            <div className="bg-white rounded-lg border border-[#EBEBEB] p-4 sm:p-8 space-y-4">
+              <h2 className="text-xs font-medium uppercase tracking-[0.14em] text-slate-800 pb-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <span>3. Payment Method</span>
                 <span
                   className={`text-[10px] px-2.5 py-0.5 rounded font-light border ${
@@ -529,7 +564,7 @@ export default function CheckoutPage() {
           </div>
 
           {/* Right Summary Sidebar */}
-          <div className="lg:col-span-4 bg-white rounded border border-[#EBEBEB] p-6 space-y-5 sticky top-28">
+          <div className="lg:col-span-4 bg-white rounded-lg border border-[#EBEBEB] p-4 sm:p-6 space-y-5 lg:sticky lg:top-28">
             <h2 className="text-xs font-normal uppercase tracking-[0.16em] text-slate-800 pb-3 border-b border-slate-100">
               Review &amp; Place Order
             </h2>
@@ -595,7 +630,7 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={isSubmitting || (effectivePaymentMethod === "PAYSTACK" && !paystackConfig.checkoutEnabled)}
-              className="w-full py-3.5 bg-[#FFB200] hover:bg-[#FFA500] disabled:opacity-60 text-white font-light text-xs uppercase tracking-wider rounded transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[48px] bg-[#FFB200] hover:bg-[#E6A100] disabled:opacity-60 text-slate-950 font-semibold text-xs uppercase tracking-wider rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               {isSubmitting ? (
                 <>

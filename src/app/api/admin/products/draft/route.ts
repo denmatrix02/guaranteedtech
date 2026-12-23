@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { requireAdminSession } from "@/lib/adminAuth";
 
 // GET: Retrieve a specific draft by ID or fetch the most recent draft
 export async function GET(request: Request) {
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const draftId = searchParams.get("id");
@@ -52,6 +56,9 @@ export async function GET(request: Request) {
 
 // POST: Debounced upsert of draft product with stable ID
 export async function POST(request: Request) {
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth.response;
+
   try {
     const body = await request.json();
     const {
@@ -215,7 +222,6 @@ export async function POST(request: Request) {
                 specKey: s.name.trim(),
                 specValue: s.value?.trim() || "",
                 displayOrder: idx,
-                isHighlight: idx < 4,
               })),
             });
           }
@@ -300,7 +306,6 @@ export async function POST(request: Request) {
               specKey: s.name.trim(),
               specValue: s.value?.trim() || "",
               displayOrder: idx,
-              isHighlight: idx < 4,
             })),
           });
         }
@@ -323,6 +328,9 @@ export async function POST(request: Request) {
 
 // DELETE: Discard an active draft
 export async function DELETE(request: Request) {
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const draftId = searchParams.get("id");

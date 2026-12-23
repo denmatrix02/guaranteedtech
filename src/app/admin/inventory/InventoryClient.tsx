@@ -214,15 +214,28 @@ export function InventoryClient({
       if (!res.ok || !data.success) throw new Error(data.error || "Failed to adjust stock");
 
       const updatedQty = data.product.stockQuantity;
-      const nextProducts = products.map((item) =>
-        item.id === adjustModalProduct.id
-          ? {
-              ...item,
-              stockQuantity: updatedQty,
-              availabilityStatus: updatedQty > 0 ? "IN_STOCK" : "OUT_OF_STOCK",
-            }
-          : item
-      );
+      const adjustedNum = Math.max(0, parseInt(adjustQuantity, 10) || 0);
+      const nextProducts = products.map((item) => {
+        if (item.id !== adjustModalProduct.id) return item;
+        let nextBranchStock = Array.isArray(item.branchStock) ? [...item.branchStock] : [];
+        if (adjustBranch === "AZIKIWE_ROAD" || adjustBranch === "ASA_ROAD") {
+          const exists = nextBranchStock.some((b: any) => b.branch === adjustBranch);
+          if (exists) {
+            nextBranchStock = nextBranchStock.map((b: any) =>
+              b.branch === adjustBranch ? { ...b, quantity: adjustedNum } : b
+            );
+          } else {
+            nextBranchStock.push({ branch: adjustBranch, quantity: adjustedNum });
+          }
+        }
+        return {
+          ...item,
+          stockQuantity: updatedQty,
+          updatedAt: data.product.updatedAt || new Date().toISOString(),
+          availabilityStatus: updatedQty > 0 ? "IN_STOCK" : "OUT_OF_STOCK",
+          branchStock: nextBranchStock,
+        };
+      });
 
       setProducts(nextProducts);
       refreshStats(nextProducts);
@@ -388,44 +401,44 @@ export function InventoryClient({
       </div>
 
       {/* 2. Main Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200">
+      <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar border-b border-slate-200">
         <button
           type="button"
           onClick={() => setActiveTab("table")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs uppercase tracking-wider font-light border-b-2 transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-3.5 sm:px-4 py-2.5 text-xs uppercase tracking-wider font-light whitespace-nowrap border-b-2 transition-colors cursor-pointer shrink-0 ${
             activeTab === "table"
               ? "border-[#FFB200] text-slate-900 font-normal bg-amber-50/40"
               : "border-transparent text-slate-500 hover:text-slate-800"
           }`}
         >
           <Boxes className="w-3.5 h-3.5" />
-          <span>Showroom Inventory &amp; Stock Balance ({products.length})</span>
+          <span>Stock Balance ({products.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("import")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs uppercase tracking-wider font-light border-b-2 transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-3.5 sm:px-4 py-2.5 text-xs uppercase tracking-wider font-light whitespace-nowrap border-b-2 transition-colors cursor-pointer shrink-0 ${
             activeTab === "import"
               ? "border-[#FFB200] text-slate-900 font-normal bg-amber-50/40"
               : "border-transparent text-slate-500 hover:text-slate-800"
           }`}
         >
           <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Spreadsheet Bulk Import (.xlsx / .csv)</span>
+          <span>Bulk Import</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("audit")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs uppercase tracking-wider font-light border-b-2 transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-3.5 sm:px-4 py-2.5 text-xs uppercase tracking-wider font-light whitespace-nowrap border-b-2 transition-colors cursor-pointer shrink-0 ${
             activeTab === "audit"
               ? "border-[#FFB200] text-slate-900 font-normal bg-amber-50/40"
               : "border-transparent text-slate-500 hover:text-slate-800"
           }`}
         >
           <History className="w-3.5 h-3.5 text-blue-600" />
-          <span>Stock Audit Logs ({audits.length})</span>
+          <span>Audit Logs ({audits.length})</span>
         </button>
       </div>
 
@@ -435,24 +448,24 @@ export function InventoryClient({
       {activeTab === "table" && (
         <div className="space-y-4">
           {/* Search & Multi-Filters Toolbar */}
-          <div className="bg-white p-4 rounded border border-[#EBEBEB] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <div className="bg-white p-3.5 sm:p-4 rounded-lg border border-[#EBEBEB] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 stroke-[1.6]" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search products by model, brand, or SKU..."
-                className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded text-xs text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                placeholder="Search model, brand, or SKU..."
+                className="w-full pl-9 pr-4 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded text-base sm:text-xs text-slate-800 focus:outline-none focus:border-[#FFB200]"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 md:flex md:flex-wrap items-center gap-2">
               {/* Category Filter */}
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700 focus:outline-none focus:border-[#FFB200]"
+                className="w-full md:w-auto px-3 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded text-base sm:text-xs text-slate-700 focus:outline-none focus:border-[#FFB200]"
               >
                 <option value="ALL">All Categories</option>
                 {categories.map((c) => (
@@ -466,7 +479,7 @@ export function InventoryClient({
               <select
                 value={brandFilter}
                 onChange={(e) => setBrandFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700 focus:outline-none focus:border-[#FFB200]"
+                className="w-full md:w-auto px-3 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded text-base sm:text-xs text-slate-700 focus:outline-none focus:border-[#FFB200]"
               >
                 <option value="ALL">All Brands</option>
                 {brands.map((b) => (
@@ -480,18 +493,173 @@ export function InventoryClient({
               <select
                 value={stockFilter}
                 onChange={(e) => setStockFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700 focus:outline-none focus:border-[#FFB200]"
+                className="w-full md:w-auto px-3 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded text-base sm:text-xs text-slate-700 focus:outline-none focus:border-[#FFB200]"
               >
                 <option value="ALL">All Stock Levels</option>
-                <option value="LOW_STOCK">Low Stock Alert (&le; 3)</option>
+                <option value="LOW_STOCK">Low Stock (&le; 3)</option>
                 <option value="OUT_OF_STOCK">Out of Stock (0)</option>
                 <option value="IN_STOCK">In Stock (&gt; 3)</option>
               </select>
             </div>
           </div>
 
-          {/* Product Inventory Table */}
-          <div className="bg-white rounded border border-[#EBEBEB] overflow-hidden">
+          {/* MOBILE INVENTORY CARDS (< lg) */}
+          <div className="lg:hidden space-y-3">
+            {filtered.length === 0 ? (
+              <div className="bg-white rounded-lg border border-[#EBEBEB] p-8 text-center text-xs text-slate-400 italic">
+                No inventory items matching current search and filters.
+              </div>
+            ) : (
+              filtered.map((p) => {
+                const edits = editedRows[p.id] || {};
+                const azikiweCurrent = p.branchStock?.find((b: any) => b.branch === "AZIKIWE_ROAD")?.quantity || 0;
+                const asaRoadCurrent = p.branchStock?.find((b: any) => b.branch === "ASA_ROAD")?.quantity || 0;
+                const azikiweVal = edits.azikiweStock !== undefined ? edits.azikiweStock : String(azikiweCurrent);
+                const asaRoadVal = edits.asaRoadStock !== undefined ? edits.asaRoadStock : String(asaRoadCurrent);
+                const azNum = parseInt(azikiweVal, 10) || 0;
+                const asaNum = parseInt(asaRoadVal, 10) || 0;
+                const hasChanges = Boolean(editedRows[p.id]);
+                const displayTotal = hasChanges ? azNum + asaNum : p.stockQuantity ?? azNum + asaNum;
+                const threshold = p.lowStockThreshold || 3;
+
+                return (
+                  <div
+                    key={p.id}
+                    className={`bg-white rounded-lg border p-3.5 space-y-3 ${
+                      hasChanges ? "border-amber-400 bg-amber-50/30" : "border-[#EBEBEB]"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="w-12 h-12 rounded bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                        {p.images?.[0]?.url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={p.images[0].url} alt={p.name} className="w-full h-full object-contain p-0.5" />
+                        ) : (
+                          <Package className="w-5 h-5 text-slate-300" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/admin/products/${p.id}/edit`}
+                          className="text-sm font-normal text-slate-900 line-clamp-2 leading-snug"
+                        >
+                          {p.name}
+                        </Link>
+                        <p className="text-[11px] font-mono text-slate-400 mt-0.5 truncate">
+                          SKU: {p.sku}
+                        </p>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {p.category?.name || "General"}
+                          {p.updatedAt
+                            ? ` • Updated ${new Date(p.updatedAt).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}`
+                            : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                      <div>
+                        <span className="text-xs font-medium text-slate-900 block">
+                          {formatNaira(p.basePrice)}
+                        </span>
+                        <span className="text-[11px] text-slate-500">
+                          Total: <strong className="text-slate-800">{displayTotal}</strong> units
+                        </span>
+                      </div>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider border ${
+                          displayTotal === 0
+                            ? "bg-red-50 text-red-600 border-red-200"
+                            : displayTotal <= threshold
+                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        }`}
+                      >
+                        {displayTotal === 0 ? "Out of Stock" : displayTotal <= threshold ? "Low Stock" : "In Stock"}
+                      </span>
+                    </div>
+
+                    {/* Branch Steppers */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="bg-slate-50 border border-slate-200 rounded-lg p-2 space-y-1.5">
+                        <span className="text-[10px] uppercase tracking-wider text-slate-500 block text-center">
+                          Azikiwe Rd
+                        </span>
+                        <div className="flex items-center justify-between gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleFieldChange(p.id, "azikiweStock", String(Math.max(0, azNum - 1)))}
+                            className="w-9 h-9 rounded bg-white border border-slate-300 text-slate-700 font-bold text-base flex items-center justify-center"
+                            aria-label="Decrease Azikiwe Road stock"
+                          >
+                            −
+                          </button>
+                          <span className="text-sm font-medium text-slate-900 tabular-nums">{azNum}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleFieldChange(p.id, "azikiweStock", String(azNum + 1))}
+                            className="w-9 h-9 rounded bg-white border border-slate-300 text-slate-700 font-bold text-base flex items-center justify-center"
+                            aria-label="Increase Azikiwe Road stock"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="bg-slate-50 border border-slate-200 rounded-lg p-2 space-y-1.5">
+                        <span className="text-[10px] uppercase tracking-wider text-slate-500 block text-center">
+                          Asa Rd
+                        </span>
+                        <div className="flex items-center justify-between gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleFieldChange(p.id, "asaRoadStock", String(Math.max(0, asaNum - 1)))}
+                            className="w-9 h-9 rounded bg-white border border-slate-300 text-slate-700 font-bold text-base flex items-center justify-center"
+                            aria-label="Decrease Asa Road stock"
+                          >
+                            −
+                          </button>
+                          <span className="text-sm font-medium text-slate-900 tabular-nums">{asaNum}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleFieldChange(p.id, "asaRoadStock", String(asaNum + 1))}
+                            className="w-9 h-9 rounded bg-white border border-slate-300 text-slate-700 font-bold text-base flex items-center justify-center"
+                            aria-label="Increase Asa Road stock"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {hasChanges ? (
+                        <button
+                          type="button"
+                          disabled={savingId === p.id}
+                          onClick={() => handleSaveRow(p)}
+                          className="flex-1 min-h-[40px] px-3 py-2 bg-[#FFB200] hover:bg-[#FFA500] text-slate-950 rounded-lg text-xs font-medium shadow-sm disabled:opacity-50"
+                        >
+                          {savingId === p.id ? "Saving..." : "Save Stock Changes"}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => openAdjustModal(p)}
+                          className="flex-1 min-h-[40px] px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-medium"
+                        >
+                          Adjust with Audit Reason
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Product Inventory Table (Desktop lg+) */}
+          <div className="hidden lg:block bg-white rounded-lg border border-[#EBEBEB] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-[10px] font-light uppercase tracking-[0.16em] text-slate-400 border-b border-slate-100">
@@ -520,9 +688,11 @@ export function InventoryClient({
 
                       const azikiweVal = edits.azikiweStock !== undefined ? edits.azikiweStock : String(azikiweCurrent);
                       const asaRoadVal = edits.asaRoadStock !== undefined ? edits.asaRoadStock : String(asaRoadCurrent);
-
-                      const currentSum = (parseInt(azikiweVal, 10) || 0) + (parseInt(asaRoadVal, 10) || 0);
                       const hasChanges = Boolean(editedRows[p.id]);
+
+                      const currentSum = hasChanges
+                        ? (parseInt(azikiweVal, 10) || 0) + (parseInt(asaRoadVal, 10) || 0)
+                        : p.stockQuantity ?? (parseInt(azikiweVal, 10) || 0) + (parseInt(asaRoadVal, 10) || 0);
 
                       return (
                         <tr
@@ -661,7 +831,7 @@ export function InventoryClient({
             </div>
 
             {/* Template Download Buttons */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <a
                 href="/api/admin/inventory/template?format=xlsx"
                 download="GuaranteedTech_Inventory_Template.xlsx"
@@ -801,7 +971,7 @@ export function InventoryClient({
               </div>
 
               {importResult.stats && (
-                <div className="grid grid-cols-4 gap-3 text-center">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                   <div className="p-2 bg-white rounded border border-slate-200">
                     <span className="text-[10px] text-slate-400 uppercase block">Total Rows</span>
                     <span className="text-sm font-normal text-slate-800">{importResult.stats.totalRows}</span>
@@ -924,8 +1094,8 @@ export function InventoryClient({
           STOCK ADJUSTMENT MODAL (Audit Reason Dialog)
          ========================================================================= */}
       {adjustModalProduct && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded max-w-md w-full p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-sm font-normal text-slate-800 uppercase tracking-wide">
@@ -953,7 +1123,7 @@ export function InventoryClient({
                 <select
                   value={adjustBranch}
                   onChange={(e) => setAdjustBranch(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                  className="w-full px-3 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded text-base sm:text-xs text-slate-800 focus:outline-none focus:border-[#FFB200]"
                 >
                   <option value="TOTAL">Total Catalog Stock (All Showrooms)</option>
                   <option value="AZIKIWE_ROAD">Azikiwe Road Showroom</option>
@@ -969,10 +1139,11 @@ export function InventoryClient({
                 <input
                   type="number"
                   min="0"
+                  inputMode="numeric"
                   required
                   value={adjustQuantity}
                   onChange={(e) => setAdjustQuantity(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                  className="w-full px-3 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded text-base sm:text-xs text-slate-800 focus:outline-none focus:border-[#FFB200]"
                 />
               </div>
 
@@ -984,7 +1155,7 @@ export function InventoryClient({
                 <select
                   value={adjustReason}
                   onChange={(e) => setAdjustReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                  className="w-full px-3 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded text-base sm:text-xs text-slate-800 focus:outline-none focus:border-[#FFB200]"
                 >
                   <option value="RESTOCK">Restock / Supplier Shipment Received</option>
                   <option value="WALK_IN_SALE">In-Store Walk-in / Direct Purchase</option>
@@ -1005,7 +1176,7 @@ export function InventoryClient({
                   value={adjustNotes}
                   onChange={(e) => setAdjustNotes(e.target.value)}
                   placeholder="e.g. Batch shipment #GTC-2026-11"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-slate-800 focus:outline-none focus:border-[#FFB200]"
+                  className="w-full px-3 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded text-base sm:text-xs text-slate-800 focus:outline-none focus:border-[#FFB200]"
                 />
               </div>
 

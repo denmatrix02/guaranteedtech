@@ -48,3 +48,17 @@ body {
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(10px);
 }
+
+/* Mobile safe-area & horizontal scroll helpers */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

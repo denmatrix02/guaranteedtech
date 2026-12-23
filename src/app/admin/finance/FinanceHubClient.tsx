@@ -721,7 +721,7 @@ export default function FinanceHubClient({
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto border-b border-slate-200 pb-px">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-slate-200 pb-px">
         {[
           { id: "overview" as TabId, label: "Overview", icon: Activity },
           { id: "transactions" as TabId, label: "Transactions", icon: CreditCard },
@@ -816,40 +816,103 @@ export default function FinanceHubClient({
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Payment Channel Breakdown */}
-                <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-                  <h2 className="text-sm font-bold text-slate-900 mb-3">
+                <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-sm space-y-4">
+                  <h2 className="text-sm font-bold text-slate-900">
                     Confirmed Channel Breakdown
                   </h2>
-                  {overview.channelBreakdown.length === 0 ? (
-                    <p className="text-xs text-slate-500 py-6 text-center">
-                      No confirmed Paystack payments recorded yet.
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
-                      {overview.channelBreakdown.map((ch) => (
-                        <div
-                          key={ch.channel}
-                          className="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-100"
-                        >
-                          <div>
-                            <p className="text-xs font-bold uppercase text-slate-800">
-                              {ch.channel.replace("_", " ")}
-                            </p>
-                            <p className="text-[11px] text-slate-500">
-                              {ch.count} transaction{ch.count === 1 ? "" : "s"}
-                            </p>
+                  {(() => {
+                    const totalChannelAmt = overview.channelBreakdown.reduce(
+                      (acc, c) => acc + Number(c.amountNaira || 0),
+                      0
+                    );
+                    const totalStatusAmt =
+                      Number(overview.summary.netVerifiedRevenueNaira || 0) +
+                      Number(overview.summary.pendingPaymentsNaira || 0) +
+                      Number(overview.summary.totalRefundedNaira || 0);
+                    const netPct =
+                      totalStatusAmt > 0
+                        ? Math.round((Number(overview.summary.netVerifiedRevenueNaira || 0) / totalStatusAmt) * 100)
+                        : 0;
+                    const pendPct =
+                      totalStatusAmt > 0
+                        ? Math.round((Number(overview.summary.pendingPaymentsNaira || 0) / totalStatusAmt) * 100)
+                        : 0;
+                    const refPct = totalStatusAmt > 0 ? Math.max(0, 100 - netPct - pendPct) : 0;
+
+                    return (
+                      <>
+                        {totalStatusAmt > 0 && (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[11px] text-slate-500">
+                              <span>Settlement Split</span>
+                              <span>{netPct}% Verified</span>
+                            </div>
+                            <div className="h-2.5 w-full rounded-full overflow-hidden bg-slate-100 flex">
+                              <div className="bg-emerald-500 h-full" style={{ width: `${netPct}%` }} />
+                              <div className="bg-amber-400 h-full" style={{ width: `${pendPct}%` }} />
+                              <div className="bg-slate-400 h-full" style={{ width: `${refPct}%` }} />
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3 text-[10px] text-slate-500 pt-0.5">
+                              <span className="inline-flex items-center gap-1">
+                                <span className="w-2 h-2 rounded-full bg-emerald-500" /> Verified ({netPct}%)
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <span className="w-2 h-2 rounded-full bg-amber-400" /> Pending ({pendPct}%)
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <span className="w-2 h-2 rounded-full bg-slate-400" /> Refunded ({refPct}%)
+                              </span>
+                            </div>
                           </div>
-                          <span className="text-sm font-bold text-slate-900">
-                            {fmtNaira(ch.amountNaira)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                        )}
+
+                        {overview.channelBreakdown.length === 0 ? (
+                          <p className="text-xs text-slate-500 py-6 text-center">
+                            No confirmed Paystack payments recorded yet.
+                          </p>
+                        ) : (
+                          <div className="space-y-2.5">
+                            {overview.channelBreakdown.map((ch) => {
+                              const pct =
+                                totalChannelAmt > 0
+                                  ? Math.round((Number(ch.amountNaira || 0) / totalChannelAmt) * 100)
+                                  : 0;
+                              return (
+                                <div
+                                  key={ch.channel}
+                                  className="p-3 rounded-lg bg-slate-50 border border-slate-100 space-y-1.5"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <p className="text-xs font-bold uppercase text-slate-800 truncate">
+                                        {ch.channel.replace("_", " ")}
+                                      </p>
+                                      <p className="text-[11px] text-slate-500">
+                                        {ch.count} transaction{ch.count === 1 ? "" : "s"} &bull; {pct}%
+                                      </p>
+                                    </div>
+                                    <span className="text-sm font-bold text-slate-900 shrink-0">
+                                      {fmtNaira(ch.amountNaira)}
+                                    </span>
+                                  </div>
+                                  <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                                    <div
+                                      className="h-full bg-[#FFB200] rounded-full"
+                                      style={{ width: `${pct}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
 
                 {/* Recent Transactions */}
-                <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-sm">
                   <div className="flex items-center justify-between mb-3">
                     <h2 className="text-sm font-bold text-slate-900">
                       Recent Paystack Transactions
@@ -861,7 +924,44 @@ export default function FinanceHubClient({
                       View all <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <div className="overflow-x-auto">
+
+                  {/* Mobile Card List (< lg) */}
+                  <div className="lg:hidden space-y-2.5">
+                    {overview.recentTransactions.length === 0 ? (
+                      <p className="py-6 text-center text-xs text-slate-400">No transactions yet.</p>
+                    ) : (
+                      overview.recentTransactions.map((tx) => (
+                        <div
+                          key={tx.id}
+                          className="p-3 rounded-lg border border-slate-100 bg-slate-50/60 space-y-1.5 text-xs"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-mono font-semibold text-slate-800 break-all">
+                              {tx.reference}
+                            </span>
+                            <span className="font-bold text-slate-900 shrink-0">
+                              {fmtNaira(tx.amountKobo ? Number(tx.amountKobo) / 100 : tx.amount)}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] text-slate-500">
+                              {tx.order ? `#${tx.order.orderNumber}` : "—"} &bull; {fmtDate(tx.createdAt)}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${badgeClass(
+                                tx.status
+                              )}`}
+                            >
+                              {tx.status}
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Desktop Table (lg+) */}
+                  <div className="hidden lg:block overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead>
                         <tr className="border-b border-slate-100 text-slate-500">
@@ -927,31 +1027,31 @@ export default function FinanceHubClient({
       {/* TAB 2: TRANSACTIONS */}
       {activeTab === "transactions" && (
         <div className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-wrap items-end gap-3">
-            <div className="flex-1 min-w-[220px]">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-3">
+            <div className="sm:col-span-2 lg:flex-1 lg:min-w-[220px]">
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                 Search reference, order #, or email
               </label>
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 sm:top-2.5" />
                 <input
                   value={txQuery}
                   onChange={(e) => setTxQuery(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && loadTransactions()}
                   placeholder="GTC-... or GT-..."
-                  className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FFB200]"
+                  className="w-full pl-9 pr-3 py-2.5 sm:py-2 text-base sm:text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FFB200]"
                 />
               </div>
             </div>
 
-            <div>
+            <div className="w-full sm:w-auto">
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                 Status
               </label>
               <select
                 value={txStatus}
                 onChange={(e) => setTxStatus(e.target.value)}
-                className="px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white"
+                className="w-full sm:w-auto px-3 py-2.5 sm:py-2 text-base sm:text-xs border border-slate-200 rounded-lg bg-white"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="SUCCESSFUL">SUCCESSFUL</option>
@@ -963,7 +1063,7 @@ export default function FinanceHubClient({
               </select>
             </div>
 
-            <div>
+            <div className="w-full sm:w-auto">
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                 From
               </label>
@@ -971,11 +1071,11 @@ export default function FinanceHubClient({
                 type="date"
                 value={txFrom}
                 onChange={(e) => setTxFrom(e.target.value)}
-                className="px-3 py-2 text-xs border border-slate-200 rounded-lg"
+                className="w-full sm:w-auto px-3 py-2.5 sm:py-2 text-base sm:text-xs border border-slate-200 rounded-lg"
               />
             </div>
 
-            <div>
+            <div className="w-full sm:w-auto">
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                 To
               </label>
@@ -983,19 +1083,98 @@ export default function FinanceHubClient({
                 type="date"
                 value={txTo}
                 onChange={(e) => setTxTo(e.target.value)}
-                className="px-3 py-2 text-xs border border-slate-200 rounded-lg"
+                className="w-full sm:w-auto px-3 py-2.5 sm:py-2 text-base sm:text-xs border border-slate-200 rounded-lg"
               />
             </div>
 
             <button
               onClick={loadTransactions}
-              className="px-4 py-2 text-xs font-bold bg-[#FFB200] hover:bg-[#e5a000] text-slate-900 rounded-lg"
+              className="w-full sm:w-auto min-h-[42px] sm:min-h-0 px-4 py-2 text-xs font-bold bg-[#FFB200] hover:bg-[#e5a000] text-slate-900 rounded-lg"
             >
               Filter
             </button>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-x-auto">
+          {/* Mobile Transaction Cards (< lg) */}
+          <div className="lg:hidden space-y-3">
+            {loadingTx ? (
+              <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-xs text-slate-500">
+                Loading transactions...
+              </div>
+            ) : transactions.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-xs text-slate-500">
+                No matching Paystack transactions found.
+              </div>
+            ) : (
+              transactions.map((tx) => (
+                <div
+                  key={tx.id}
+                  className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2.5 text-xs"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-mono font-bold text-slate-900 break-all">{tx.reference}</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        {fmtDate(tx.createdAt)} &bull; {tx.environment || "test"}
+                      </p>
+                    </div>
+                    <span className="font-bold text-slate-900 shrink-0">
+                      {fmtNaira(tx.amountKobo ? Number(tx.amountKobo) / 100 : tx.amount)}
+                    </span>
+                  </div>
+
+                  {tx.order && (
+                    <div className="text-slate-600 space-y-0.5">
+                      <p className="font-semibold text-slate-800">
+                        #{tx.order.orderNumber} &bull; {tx.order.customerName}
+                      </p>
+                      <p className="text-[11px] text-slate-400 break-all">{tx.order.customerEmail}</p>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${badgeClass(
+                        tx.status
+                      )}`}
+                    >
+                      {tx.status}
+                    </span>
+                    <span className="text-[10px] uppercase text-slate-500 px-2 py-0.5 rounded bg-slate-100">
+                      {tx.channel || "—"}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      onClick={() => handleReverify(tx.reference)}
+                      disabled={reverifyingRef === tx.reference}
+                      className="flex-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={`w-3.5 h-3.5 ${
+                          reverifyingRef === tx.reference ? "animate-spin" : ""
+                        }`}
+                      />
+                      Re-verify
+                    </button>
+                    {canPerformActions &&
+                      (tx.status === "SUCCESSFUL" || tx.status === "PARTIALLY_REFUNDED") && (
+                        <button
+                          onClick={() => openRefundModal(tx)}
+                          className="flex-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-lg"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          Refund
+                        </button>
+                      )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden lg:block bg-white border border-slate-200 rounded-xl shadow-sm overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                 <tr>
@@ -1163,10 +1342,56 @@ export default function FinanceHubClient({
             </div>
           )}
 
-          <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-x-auto">
+          <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
             <div className="p-4 border-b border-slate-200 flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900">Refund Audit History</h2>
             </div>
+
+            {/* Mobile Refund Cards (< lg) */}
+            <div className="lg:hidden divide-y divide-slate-100">
+              {loadingRefunds ? (
+                <p className="p-8 text-center text-xs text-slate-500">Loading refunds...</p>
+              ) : refunds.length === 0 ? (
+                <p className="p-8 text-center text-xs text-slate-500">No refund records yet.</p>
+              ) : (
+                refunds.map((rf) => (
+                  <div key={rf.id} className="p-4 space-y-2 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-mono font-semibold text-slate-900 break-all">
+                        {rf.refundReference}
+                      </span>
+                      <span className="font-bold text-slate-900 shrink-0">
+                        {fmtNaira(Number(rf.amountKobo) / 100)}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 break-all">
+                      #{rf.order?.orderNumber || "—"} &bull; {rf.paymentTransaction?.reference}
+                    </p>
+                    <p className="text-slate-700">{rf.reason}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <span
+                        className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${badgeClass(
+                          rf.status
+                        )}`}
+                      >
+                        {rf.status}
+                      </span>
+                      {rf.paystackRefundId && (
+                        <button
+                          onClick={() => handleSyncRefund(rf.id)}
+                          disabled={syncingRefundId === rf.id}
+                          className="px-3 py-1.5 text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 rounded-md"
+                        >
+                          {syncingRefundId === rf.id ? "Syncing..." : "Sync Status"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                 <tr>
@@ -1247,6 +1472,7 @@ export default function FinanceHubClient({
                 )}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -1414,7 +1640,7 @@ export default function FinanceHubClient({
                   </div>
 
                   {selectedRecipientObj && (
-                    <div className="text-[11px] bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700">
+                    <div className="text-[11px] bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700 break-all">
                       Paystack Code: <span className="font-mono">{selectedRecipientObj.recipientCode}</span>
                     </div>
                   )}
@@ -1495,12 +1721,85 @@ export default function FinanceHubClient({
           )}
 
           {/* Transfer Ledger & Dual-Approval Queue */}
-          <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-x-auto">
+          <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
             <div className="p-4 border-b border-slate-200 flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900">
                 Payout Transfers &amp; Dual-Approval Queue
               </h2>
             </div>
+
+            {/* Mobile Transfer Cards (< lg) */}
+            <div className="lg:hidden divide-y divide-slate-100">
+              {loadingTransfers ? (
+                <p className="p-8 text-center text-xs text-slate-500">Loading transfers...</p>
+              ) : transfers.length === 0 ? (
+                <p className="p-8 text-center text-xs text-slate-500">
+                  No outgoing transfer records yet.
+                </p>
+              ) : (
+                transfers.map((tr) => {
+                  const needsApproval = tr.status === "AWAITING_APPROVAL";
+                  const canSecondApprove =
+                    needsApproval &&
+                    canPerformActions &&
+                    tr.initiatedByEmail !== currentUser.email &&
+                    tr.initiatedByUserId !== currentUser.userId;
+
+                  return (
+                    <div key={tr.id} className="p-4 space-y-2 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-mono font-semibold text-slate-900 break-all">
+                          {tr.transferReference}
+                        </span>
+                        <span className="font-bold text-slate-900 shrink-0">
+                          {fmtNaira(Number(tr.amountKobo) / 100)}
+                        </span>
+                      </div>
+                      <p className="text-slate-800 font-medium">
+                        {tr.recipient?.accountName} ({tr.recipient?.bankName})
+                      </p>
+                      <p className="text-[11px] text-slate-500">{tr.reason}</p>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <span
+                          className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${badgeClass(
+                            tr.status
+                          )}`}
+                        >
+                          {tr.status}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {needsApproval && (
+                            <button
+                              onClick={() => {
+                                setApprovalTarget(tr);
+                                setApprovalDecision("APPROVE");
+                                setApprovalPassword("");
+                                setRejectionReason("");
+                              }}
+                              disabled={!canSecondApprove}
+                              className="px-3 py-1.5 text-[11px] font-bold bg-[#FFB200] text-slate-900 rounded-md disabled:opacity-40"
+                            >
+                              {canSecondApprove ? "Review" : "2nd Admin"}
+                            </button>
+                          )}
+                          {tr.paystackTransferCode && (
+                            <button
+                              onClick={() => handleSyncTransfer(tr.id)}
+                              disabled={syncingTransferId === tr.id}
+                              className="px-3 py-1.5 text-[11px] font-semibold bg-slate-100 rounded-md"
+                            >
+                              {syncingTransferId === tr.id ? "Syncing..." : "Sync"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                 <tr>
@@ -1605,6 +1904,7 @@ export default function FinanceHubClient({
                 )}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -1631,33 +1931,33 @@ export default function FinanceHubClient({
                   </p>
                   {envStatus && (
                     <div className="space-y-2 text-xs pt-2">
-                      <div className="flex justify-between p-2.5 bg-slate-50 rounded-lg">
+                      <div className="flex flex-wrap justify-between gap-2 p-2.5 bg-slate-50 rounded-lg">
                         <span className="font-semibold text-slate-600">PAYSTACK_ENV Mode</span>
                         <span className="font-mono font-bold uppercase text-slate-900">
                           {envStatus.mode}
                         </span>
                       </div>
-                      <div className="flex justify-between p-2.5 bg-slate-50 rounded-lg">
+                      <div className="flex flex-wrap justify-between gap-2 p-2.5 bg-slate-50 rounded-lg">
                         <span className="font-semibold text-slate-600">Public Key</span>
-                        <span className="font-mono text-slate-800">
+                        <span className="font-mono text-slate-800 break-all">
                           {envStatus.publicKeyStatus || "Not set"}
                         </span>
                       </div>
-                      <div className="flex justify-between p-2.5 bg-slate-50 rounded-lg">
+                      <div className="flex flex-wrap justify-between gap-2 p-2.5 bg-slate-50 rounded-lg">
                         <span className="font-semibold text-slate-600">Secret Key</span>
-                        <span className="font-mono text-slate-800">
+                        <span className="font-mono text-slate-800 break-all">
                           {envStatus.secretKeyStatus || "Not set"}
                         </span>
                       </div>
-                      <div className="flex justify-between p-2.5 bg-slate-50 rounded-lg">
+                      <div className="flex flex-wrap justify-between gap-2 p-2.5 bg-slate-50 rounded-lg">
                         <span className="font-semibold text-slate-600">Webhook Secret</span>
-                        <span className="font-mono text-slate-800">
+                        <span className="font-mono text-slate-800 break-all">
                           {envStatus.webhookSecretStatus || "Falls back to Secret Key"}
                         </span>
                       </div>
-                      <div className="flex justify-between items-center p-2.5 bg-slate-50 rounded-lg gap-2">
+                      <div className="flex flex-wrap justify-between items-center p-2.5 bg-slate-50 rounded-lg gap-2">
                         <span className="font-semibold text-slate-600">Zoho Email Delivery</span>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span
                             className={`font-semibold ${
                               envStatus.smtpConfigured ? "text-emerald-700" : "text-amber-700"
@@ -1684,9 +1984,9 @@ export default function FinanceHubClient({
                         </div>
                       </div>
                       {envStatus.emailFrom && (
-                        <div className="flex justify-between p-2.5 bg-slate-50 rounded-lg">
+                        <div className="flex flex-wrap justify-between gap-2 p-2.5 bg-slate-50 rounded-lg">
                           <span className="font-semibold text-slate-600">Sender / Alerts Email</span>
-                          <span className="font-mono text-slate-800">{envStatus.emailFrom}</span>
+                          <span className="font-mono text-slate-800 break-all">{envStatus.emailFrom}</span>
                         </div>
                       )}
                     </div>
@@ -1824,13 +2124,45 @@ export default function FinanceHubClient({
               </div>
 
               {/* Webhook Event Log */}
-              <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-x-auto">
+              <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
                 <div className="p-4 border-b border-slate-200 flex items-center gap-2">
                   <Webhook className="w-4 h-4 text-[#d99700]" />
                   <h2 className="text-sm font-bold text-slate-900">
                     Paystack Webhook Event Ledger (Last 40)
                   </h2>
                 </div>
+                <div className="lg:hidden divide-y divide-slate-100 text-xs">
+                  {webhookLogs.length === 0 ? (
+                    <p className="p-6 text-center text-slate-400">No webhook events received yet.</p>
+                  ) : (
+                    webhookLogs.map((wh) => (
+                      <div key={wh.id} className="p-4 space-y-1.5">
+                        <p className="font-mono font-semibold text-slate-800 break-all">{wh.eventType}</p>
+                        <p className="font-mono text-[11px] text-slate-500 break-all">{wh.reference || "—"}</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${
+                              wh.signatureValid
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : "bg-red-50 text-red-700 border-red-200"
+                            }`}
+                          >
+                            {wh.signatureValid ? "HMAC VALID" : "INVALID"}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${badgeClass(
+                              wh.processingStatus
+                            )}`}
+                          >
+                            {wh.processingStatus}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-400">{fmtDate(wh.receivedAt)}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <div className="hidden lg:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                     <tr>
@@ -1881,15 +2213,35 @@ export default function FinanceHubClient({
                     )}
                   </tbody>
                 </table>
+                </div>
               </div>
 
               {/* Financial Audit Log */}
-              <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-x-auto">
+              <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
                 <div className="p-4 border-b border-slate-200">
                   <h2 className="text-sm font-bold text-slate-900">
                     Financial Security Audit Trail (Last 40)
                   </h2>
                 </div>
+                <div className="lg:hidden divide-y divide-slate-100 text-xs">
+                  {auditLogs.length === 0 ? (
+                    <p className="p-6 text-center text-slate-400">No audit logs recorded yet.</p>
+                  ) : (
+                    auditLogs.map((log) => (
+                      <div key={log.id} className="p-4 space-y-1">
+                        <p className="font-semibold text-slate-900">{log.action}</p>
+                        <p className="font-mono text-[11px] text-slate-600 break-all">
+                          {log.entity} ({log.entityId || "—"})
+                        </p>
+                        <p className="font-mono text-[11px] text-slate-500 break-all">
+                          {log.details}
+                        </p>
+                        <p className="text-[11px] text-slate-400">{fmtDate(log.createdAt)}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <div className="hidden lg:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                     <tr>
@@ -1922,6 +2274,7 @@ export default function FinanceHubClient({
                     )}
                   </tbody>
                 </table>
+                </div>
               </div>
             </>
           )}
@@ -1930,8 +2283,8 @@ export default function FinanceHubClient({
 
       {/* REFUND MODAL */}
       {refundModalTx && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
                 Initiate Paystack Refund
@@ -1963,7 +2316,7 @@ export default function FinanceHubClient({
             </div>
 
             <form onSubmit={handleSubmitRefund} className="space-y-3 text-xs">
-              <div className="flex gap-3">
+              <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
                 <label className="flex-1 flex items-center gap-2 p-2.5 border border-slate-200 rounded-lg cursor-pointer">
                   <input
                     type="radio"
@@ -2079,8 +2432,8 @@ export default function FinanceHubClient({
 
       {/* DUAL APPROVAL MODAL */}
       {approvalTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
                 Second-Administrator Payout Approval
@@ -2114,7 +2467,7 @@ export default function FinanceHubClient({
             </div>
 
             <form onSubmit={handleSubmitApproval} className="space-y-3">
-              <div className="flex gap-3">
+              <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
                 <label className="flex-1 flex items-center gap-2 p-2.5 border border-slate-200 rounded-lg cursor-pointer">
                   <input
                     type="radio"
